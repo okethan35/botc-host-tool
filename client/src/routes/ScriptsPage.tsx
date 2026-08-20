@@ -14,6 +14,7 @@ import {
 import type { SavedScriptRef } from '../lib/scripts';
 import { ScriptBuilder } from '../components/scripts/ScriptBuilder';
 import { ScriptSummaryPanel } from '../components/scripts/ScriptSummaryPanel';
+import { ScriptCodeCard } from '../components/scripts/ScriptCodeCard';
 import { Button } from '../components/shared/Button';
 import { Card } from '../components/shared/Card';
 import { TextField } from '../components/shared/TextField';
@@ -283,11 +284,7 @@ export function ScriptsPage() {
         <Button variant="ghost" className="text-xs" onClick={() => navigate('/scripts')}>
           ← All scripts
         </Button>
-        {savedCode ? (
-          <span className="text-xs text-ink/70">
-            Code: <span className="font-mono text-sm text-ink">{savedCode}</span>
-          </span>
-        ) : null}
+        {isPreset ? <span className="text-xs uppercase tracking-wide text-ink/60">Official script</span> : null}
       </div>
 
       {isPreset ? (
@@ -315,6 +312,7 @@ export function ScriptsPage() {
         </div>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
+          {savedCode ? <ScriptCodeCard code={savedCode} /> : null}
           <Card>
             <ScriptSummaryPanel selectedRoles={selectedRoles} />
           </Card>

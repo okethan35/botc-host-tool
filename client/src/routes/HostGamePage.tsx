@@ -148,14 +148,19 @@ export function HostGamePage() {
     <div className="mx-auto flex max-w-4xl flex-col gap-4 p-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setCodeModalOpen(true)}
-            className="text-xl font-semibold text-ink underline decoration-dotted decoration-ink/40 underline-offset-4 hover:text-neutral"
-            title="Show game code full-screen"
-          >
-            Game {store.game?.code ?? '…'}
-          </button>
+          <div className="flex flex-col">
+            <button
+              type="button"
+              onClick={() => setCodeModalOpen(true)}
+              className="self-start text-xl font-semibold text-ink underline decoration-dotted decoration-ink/40 underline-offset-4 hover:text-neutral"
+              title="Show game code full-screen"
+            >
+              Game {store.game?.code ?? '…'}
+            </button>
+            {store.game?.scriptName ? (
+              <span className="text-xs uppercase tracking-wide text-ink/65">{store.game.scriptName}</span>
+            ) : null}
+          </div>
           <ConnectionStatus connected={store.connected} />
         </div>
         <div className="flex items-center gap-3">

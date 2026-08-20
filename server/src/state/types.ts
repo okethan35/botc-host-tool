@@ -6,6 +6,7 @@ export interface RuntimeGame {
   code: string;
   hostToken: string;
   scriptId: string;
+  scriptName: string;
   phase: GamePhase;
   nightNumber: number;
   createdAt: string;

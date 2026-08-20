@@ -5,6 +5,8 @@ export interface Game {
   id: string;
   code: string;
   scriptId: string;
+  /** Display name of the script this game is dealt from. */
+  scriptName: string;
   phase: GamePhase;
   nightNumber: number;
   createdAt: string;

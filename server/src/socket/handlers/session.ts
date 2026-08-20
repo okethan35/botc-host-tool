@@ -37,6 +37,7 @@ export function registerSessionHandlers(io: TypedServer, socket: TypedSocket): v
             id: state.game.id,
             code: state.game.code,
             scriptId: state.game.scriptId,
+            scriptName: state.game.scriptName,
             phase: state.game.phase,
             nightNumber: state.game.nightNumber,
             createdAt: state.game.createdAt,

@@ -6,12 +6,13 @@ import type { RuntimeGame, RuntimePlayer, RuntimeState } from './types';
 /** In-memory Map<gameId, RuntimeState> - the single source of truth while the process is up. */
 const store = new Map<string, RuntimeState>();
 
-function toRuntimeGame(game: PrismaGame): RuntimeGame {
+function toRuntimeGame(game: PrismaGame & { script?: { name: string } }): RuntimeGame {
   return {
     id: game.id,
     code: game.code,
     hostToken: game.hostToken,
     scriptId: game.scriptId,
+    scriptName: game.script?.name ?? game.scriptId,
     phase: game.phase,
     nightNumber: game.nightNumber,
     createdAt: game.createdAt.toISOString(),
@@ -64,7 +65,10 @@ export async function loadGameState(gameId: string): Promise<RuntimeState | null
   const cached = store.get(gameId);
   if (cached) return cached;
 
-  const game = await prisma.game.findUnique({ where: { id: gameId }, include: { players: true } });
+  const game = await prisma.game.findUnique({
+    where: { id: gameId },
+    include: { players: true, script: { select: { name: true } } },
+  });
   if (!game) return null;
 
   const [roles, progress] = await Promise.all([

@@ -18,7 +18,7 @@ export const ROLE_ICON_FILENAMES: Record<string, string> = {
   Clockmaker: 'clockmaker',
   Grandmother: 'grandmother',
   Librarian: 'librarian',
-  Shungenja: 'shungenja',
+  Shugenja: 'shugenja',
   Pixie: 'pixie',
   "Bounty Hunter": 'bountyhunter',
   Empath: 'empath',

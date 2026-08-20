@@ -132,7 +132,7 @@ export const ROLE_CATALOG: RoleSeedData[] = [
     setupEffect: null,
   },
   {
-    name: "Shungenja",
+    name: "Shugenja",
     team: "townsfolk",
     abilityText: "You start knowing if your closest evil player is clockwise or anti-clockwise. If equidistant, this info is arbitrary.",
     faqText: "You start knowing which direction the closest evil player is. If there is the same distance to the evil players on either side of you, you will receive a random direction.",

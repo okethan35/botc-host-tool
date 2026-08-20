@@ -36,6 +36,7 @@ gamesRouter.post('/games', async (req, res) => {
         code: game.code,
         hostToken: game.hostToken,
         scriptId: game.scriptId,
+        scriptName: script.name,
         phase: game.phase,
         nightNumber: game.nightNumber,
         createdAt: game.createdAt.toISOString(),
