@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import type { Role, Team } from 'shared';
 import { RoleIcon } from '../shared/RoleIcon';
 import { TextField } from '../shared/TextField';
+import { RoleHoverCard } from './RoleHoverCard';
+import type { HoveredRole } from './RoleHoverCard';
 
 interface ScriptBuilderProps {
   roles: Role[];
@@ -21,6 +23,7 @@ const TEAM_SECTIONS: { team: Team; label: string }[] = [
 /** The role picker: four team sections of toggleable chips, with search. */
 export function ScriptBuilder({ roles, selectedIds, onToggle, onBulk, readOnly = false }: ScriptBuilderProps) {
   const [query, setQuery] = useState('');
+  const [hovered, setHovered] = useState<HoveredRole | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -76,7 +79,15 @@ export function ScriptBuilder({ roles, selectedIds, onToggle, onBulk, readOnly =
                       disabled={readOnly}
                       onClick={() => onToggle(role.id)}
                       aria-pressed={selected}
-                      title={role.abilityText}
+                      aria-label={`${role.name} - ${role.abilityText}`}
+                      onPointerEnter={(e) => setHovered({ role, x: e.clientX, y: e.clientY })}
+                      onPointerLeave={() => setHovered((h) => (h?.role.id === role.id ? null : h))}
+                      onFocus={(e) => {
+                        // Keyboard focus has no cursor - anchor to the chip.
+                        const r = e.currentTarget.getBoundingClientRect();
+                        setHovered({ role, x: r.left + r.width / 2, y: r.bottom });
+                      }}
+                      onBlur={() => setHovered((h) => (h?.role.id === role.id ? null : h))}
                       className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-sm transition-colors disabled:cursor-default ${
                         selected
                           ? 'border-neutral bg-neutral/15 text-ink'
@@ -97,6 +108,8 @@ export function ScriptBuilder({ roles, selectedIds, onToggle, onBulk, readOnly =
       {filtered.length === 0 ? (
         <p className="text-sm text-ink/70">No roles match “{query}”.</p>
       ) : null}
+
+      <RoleHoverCard hovered={hovered} />
     </div>
   );
 }
