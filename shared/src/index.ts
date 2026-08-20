@@ -4,6 +4,7 @@ export * from './types/role';
 export * from './types/nightOrder';
 export * from './socket-events';
 export * from './constants';
+export * from './scriptSummary';
 export * from './seating';
 export * from './ring-geometry';
 export * from './roleIcons';

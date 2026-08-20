@@ -18,8 +18,12 @@ export interface CreateGameResponse {
   hostToken: string;
 }
 
-export function createGame(): Promise<CreateGameResponse> {
-  return request<CreateGameResponse>('/games', { method: 'POST', body: JSON.stringify({}) });
+/** Omitting scriptId lets the server fall back to Trouble Brewing. */
+export function createGame(scriptId?: string): Promise<CreateGameResponse> {
+  return request<CreateGameResponse>('/games', {
+    method: 'POST',
+    body: JSON.stringify(scriptId ? { scriptId } : {}),
+  });
 }
 
 export interface GameLookupResponse {

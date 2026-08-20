@@ -4,21 +4,24 @@ import { createGame } from '../lib/api';
 import { saveSession } from '../lib/session';
 import { Button } from '../components/shared/Button';
 import { Card } from '../components/shared/Card';
+import { ScriptPickerModal } from '../components/scripts/ScriptPickerModal';
 
 export function LandingPage() {
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleCreate() {
+  async function handleCreate(scriptId: string) {
     setCreating(true);
     setError(null);
     try {
-      const { gameId, hostToken } = await createGame();
+      const { gameId, hostToken } = await createGame(scriptId);
       saveSession({ role: 'host', gameId, hostToken });
       navigate(`/host/${gameId}`);
     } catch (err) {
       setError((err as Error).message);
+      setPickerOpen(false);
     } finally {
       setCreating(false);
     }
@@ -37,9 +40,16 @@ export function LandingPage() {
       <div className="flex flex-col items-center gap-3">
         <Card className="flex flex-col items-center gap-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-ink/70">Storyteller</h2>
-          <Button onClick={handleCreate} disabled={creating}>
+          <Button onClick={() => setPickerOpen(true)} disabled={creating}>
             {creating ? 'Creating…' : 'Create a game'}
           </Button>
+          <button
+            type="button"
+            onClick={() => navigate('/scripts')}
+            className="text-xs text-neutral underline underline-offset-2 hover:text-ink"
+          >
+            Build a custom script
+          </button>
           {error ? <p className="text-sm text-evil">{error}</p> : null}
         </Card>
         <Card className="flex flex-col items-center gap-3">
@@ -49,6 +59,13 @@ export function LandingPage() {
           </Button>
         </Card>
       </div>
+
+      <ScriptPickerModal
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onPick={(scriptId) => void handleCreate(scriptId)}
+        busy={creating}
+      />
     </div>
   );
 }

@@ -39,7 +39,6 @@ function toRuntimePlayer(player: PrismaPlayer): RuntimePlayer {
 function toSharedRole(role: PrismaRole): Role {
   return {
     id: role.id,
-    scriptId: role.scriptId,
     name: role.name,
     team: role.team,
     abilityText: role.abilityText,
@@ -69,7 +68,8 @@ export async function loadGameState(gameId: string): Promise<RuntimeState | null
   if (!game) return null;
 
   const [roles, progress] = await Promise.all([
-    prisma.role.findMany({ where: { scriptId: game.scriptId } }),
+    // Roles are catalog-global; a game's roles are those its script selects.
+    prisma.role.findMany({ where: { scripts: { some: { scriptId: game.scriptId } } } }),
     prisma.nightOrderProgress.findMany({ where: { gameId } }),
   ]);
 

@@ -45,6 +45,19 @@ export async function assignRoles(state: RuntimeState, io: TypedServer): Promise
 
   const byTeam = groupByTeam(state.roles);
 
+  // Pre-flight: a custom script can simply be too thin to fill this table.
+  // Catch it here with an actionable message rather than letting a later round
+  // draw short and deal a broken game.
+  const shortfalls = (Object.keys(baseComposition) as (keyof TeamComposition)[])
+    .filter((team) => byTeam[team].length < baseComposition[team])
+    .map(
+      (team) =>
+        `${byTeam[team].length} ${team} role(s) but ${playerCount} players needs ${baseComposition[team]}`,
+    );
+  if (shortfalls.length) {
+    return emitError(io, gameId, `This script doesn't have enough roles: ${shortfalls.join('; ')}.`);
+  }
+
   // --- Round 1: Demon ---
   const drawnDemons = drawRandom(byTeam.demon, baseComposition.demon);
   const demonErrors = validateDrawCount(drawnDemons, baseComposition.demon, 'demon', false);

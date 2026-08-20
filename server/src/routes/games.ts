@@ -29,7 +29,7 @@ gamesRouter.post('/games', async (req, res) => {
       data: { code, hostToken, scriptId, phase: 'lobby', nightNumber: 0 },
     });
 
-    const roles = await prisma.role.findMany({ where: { scriptId } });
+    const roles = await prisma.role.findMany({ where: { scripts: { some: { scriptId } } } });
     const state: RuntimeState = {
       game: {
         id: game.id,
@@ -43,7 +43,6 @@ gamesRouter.post('/games', async (req, res) => {
       players: new Map(),
       roles: roles.map((r) => ({
         id: r.id,
-        scriptId: r.scriptId,
         name: r.name,
         team: r.team,
         abilityText: r.abilityText,

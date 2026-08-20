@@ -35,14 +35,33 @@ enum Alignment {
   evil
 }
 
-/// A script (e.g. Trouble Brewing) is a real table, not an enum, so future
-/// scripts are just new rows + new Role rows referencing them.
+/// A script is a *selection* of roles from the global catalog, joined via
+/// ScriptRole - not an owner of Role rows. That's what lets a host build a
+/// custom script without duplicating the whole catalog per script.
 model Script {
-  id    String @id
-  name  String
+  id         String   @id @default(cuid())
+  name       String
+  /// Official scripts seeded from PRESET_SCRIPTS; read-only in the builder.
+  isPreset   Boolean  @default(false)
+  /// Shareable code for host-saved scripts, so a script can be reloaded on
+  /// another device or handed to another host. Null for presets.
+  code       String?  @unique
+  /// Opaque secret held by whoever saved the script; gates overwrite-in-place.
+  ownerToken String?
+  createdAt  DateTime @default(now())
 
   games Game[]
-  roles Role[]
+  roles ScriptRole[]
+}
+
+/// Join table: which roles a given script includes.
+model ScriptRole {
+  scriptId String
+  script   Script @relation(fields: [scriptId], references: [id], onDelete: Cascade)
+  roleId   String
+  role     Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([scriptId, roleId])
 }
 
 model Game {
@@ -90,11 +109,11 @@ model Player {
   createdAt     DateTime   @default(now())
 }
 
+/// Global role catalog. Roles are script-independent; membership lives in
+/// ScriptRole so the same row is shared by every script that includes it.
 model Role {
   id               String  @id @default(cuid())
-  scriptId         String
-  script           Script  @relation(fields: [scriptId], references: [id])
-  name             String
+  name             String  @unique
   team             Team
   abilityText      String
   faqText          String
@@ -105,11 +124,10 @@ model Role {
   /// discriminated union) - Prisma Json has no native union support.
   setupEffect      Json?
 
+  scripts            ScriptRole[]
   players            Player[]
   believedByPlayers  Player[]             @relation("BelievedRole")
   nightOrderProgress NightOrderProgress[]
-
-  @@unique([scriptId, name])
 }
 
 /// Tracks night-order checklist completion; reset each phase change into night.

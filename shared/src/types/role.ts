@@ -52,7 +52,6 @@ export type SetupEffect =
 
 export interface Role {
   id: string;
-  scriptId: string;
   name: string;
   team: Team;
   abilityText: string;
@@ -66,4 +65,22 @@ export interface Role {
 export interface Script {
   id: string;
   name: string;
+  /** Official scripts are read-only in the builder. */
+  isPreset: boolean;
+  /** Shareable code for host-saved scripts; null for presets. */
+  code: string | null;
+  roleIds: string[];
+}
+
+/** Per-team role counts plus the player range a script can actually fill. */
+export interface ScriptSummary {
+  townsfolk: number;
+  outsider: number;
+  minion: number;
+  demon: number;
+  total: number;
+  /** Null when the script can't support any supported player count. */
+  minPlayers: number | null;
+  maxPlayers: number | null;
+  warnings: string[];
 }
