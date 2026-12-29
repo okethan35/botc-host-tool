@@ -155,6 +155,12 @@ export function HostGamePage() {
 
   if (!gameId) return null;
 
+  /** For anything the host does: the last action's error no longer applies. */
+  const send: typeof socket.emit = (...args) => {
+    store.setError(null);
+    return socket.emit(...args);
+  };
+
   const voteOpen = store.nominations.some((n) => n.status === 'open');
   const selectedPlayer = store.players.find((p) => p.id === selectedId) ?? null;
 
@@ -166,7 +172,7 @@ export function HostGamePage() {
             <button
               type="button"
               onClick={() => setCodeModalOpen(true)}
-              className="self-start text-xl font-semibold text-ink underline decoration-dotted decoration-ink/40 underline-offset-4 hover:text-neutral"
+              className="self-start py-1 text-xl font-semibold text-ink underline decoration-dotted decoration-ink/40 underline-offset-4 hover:text-neutral"
               title="Show game code full-screen"
             >
               Game {store.game?.code ?? '…'}
@@ -194,10 +200,7 @@ export function HostGamePage() {
         <PhaseControls
           phase={store.game.phase}
           nightNumber={store.game.nightNumber}
-          onChange={(phase) => {
-            store.setError(null);
-            socket.emit(SOCKET_EVENTS.PHASE_CHANGE, { phase });
-          }}
+          onChange={(phase) => send(SOCKET_EVENTS.PHASE_CHANGE, { phase })}
         />
       ) : null}
 
@@ -227,9 +230,9 @@ export function HostGamePage() {
         <GrimoireView
           players={store.players}
           roles={store.roles}
-          onAddPhantom={(displayName) => socket.emit(SOCKET_EVENTS.PLAYER_ADD_PHANTOM, { displayName })}
+          onAddPhantom={(displayName) => send(SOCKET_EVENTS.PLAYER_ADD_PHANTOM, { displayName })}
           onSelectPlayer={(p) => setSelectedId(p.id)}
-          onAssignRoles={() => socket.emit(SOCKET_EVENTS.ROLES_ASSIGN, {})}
+          onAssignRoles={() => send(SOCKET_EVENTS.ROLES_ASSIGN, {})}
         />
       )}
 
@@ -257,7 +260,7 @@ export function HostGamePage() {
         <SeatOrderEditor
           players={store.players}
           roles={store.roles}
-          onReorder={(orderedPlayerIds) => socket.emit(SOCKET_EVENTS.SEATS_REORDER, { orderedPlayerIds })}
+          onReorder={(orderedPlayerIds) => send(SOCKET_EVENTS.SEATS_REORDER, { orderedPlayerIds })}
         />
       )}
 
@@ -265,7 +268,7 @@ export function HostGamePage() {
         <NightOrderChecklist
           nightNumber={store.nightOrder.nightNumber}
           items={store.nightOrder.items}
-          onToggle={(roleId, checked) => socket.emit(SOCKET_EVENTS.NIGHT_ORDER_CHECK, { roleId, checked })}
+          onToggle={(roleId, checked) => send(SOCKET_EVENTS.NIGHT_ORDER_CHECK, { roleId, checked })}
         />
       )}
 
@@ -274,13 +277,13 @@ export function HostGamePage() {
           game={store.game}
           players={store.players}
           nominations={store.nominations}
-          onOpen={(nominatorId, nomineeId) => socket.emit(SOCKET_EVENTS.NOMINATION_OPEN, { nominatorId, nomineeId })}
-          onClose={(nominationId) => socket.emit(SOCKET_EVENTS.NOMINATION_CLOSE, { nominationId })}
-          onCancel={(nominationId) => socket.emit(SOCKET_EVENTS.NOMINATION_CANCEL, { nominationId })}
+          onOpen={(nominatorId, nomineeId) => send(SOCKET_EVENTS.NOMINATION_OPEN, { nominatorId, nomineeId })}
+          onClose={(nominationId) => send(SOCKET_EVENTS.NOMINATION_CLOSE, { nominationId })}
+          onCancel={(nominationId) => send(SOCKET_EVENTS.NOMINATION_CANCEL, { nominationId })}
           onVote={(nominationId, playerId, raised) =>
-            socket.emit(SOCKET_EVENTS.VOTE_SET, { nominationId, playerId, raised })
+            send(SOCKET_EVENTS.VOTE_SET, { nominationId, playerId, raised })
           }
-          onSetGhostVote={(playerId, used) => socket.emit(SOCKET_EVENTS.PLAYER_SET_GHOST_VOTE, { playerId, used })}
+          onSetGhostVote={(playerId, used) => send(SOCKET_EVENTS.PLAYER_SET_GHOST_VOTE, { playerId, used })}
         />
       )}
 
@@ -290,25 +293,25 @@ export function HostGamePage() {
         roles={store.roles}
         claimUrl={selectedPlayer ? store.claimUrlByPlayerId[selectedPlayer.id] : undefined}
         onClose={() => setSelectedId(null)}
-        onUpdateNotes={(playerId, notes) => socket.emit(SOCKET_EVENTS.PLAYER_UPDATE_NOTES, { playerId, hostNotes: notes })}
-        onSetAlive={(playerId, alive) => socket.emit(SOCKET_EVENTS.PLAYER_SET_ALIVE, { playerId, alive })}
-        onSetAlignment={(playerId, alignment) => socket.emit(SOCKET_EVENTS.PLAYER_SET_ALIGNMENT, { playerId, alignment })}
-        onSetRole={(playerId, roleId) => socket.emit(SOCKET_EVENTS.PLAYER_SET_ROLE, { playerId, roleId })}
-        onSetGhostVote={(playerId, used) => socket.emit(SOCKET_EVENTS.PLAYER_SET_GHOST_VOTE, { playerId, used })}
+        onUpdateNotes={(playerId, notes) => send(SOCKET_EVENTS.PLAYER_UPDATE_NOTES, { playerId, hostNotes: notes })}
+        onSetAlive={(playerId, alive) => send(SOCKET_EVENTS.PLAYER_SET_ALIVE, { playerId, alive })}
+        onSetAlignment={(playerId, alignment) => send(SOCKET_EVENTS.PLAYER_SET_ALIGNMENT, { playerId, alignment })}
+        onSetRole={(playerId, roleId) => send(SOCKET_EVENTS.PLAYER_SET_ROLE, { playerId, roleId })}
+        onSetGhostVote={(playerId, used) => send(SOCKET_EVENTS.PLAYER_SET_GHOST_VOTE, { playerId, used })}
         onSetButlerMaster={(playerId, masterId) =>
-          socket.emit(SOCKET_EVENTS.PLAYER_SET_BUTLER_MASTER, { playerId, masterId })
+          send(SOCKET_EVENTS.PLAYER_SET_BUTLER_MASTER, { playerId, masterId })
         }
         onRemove={(playerId) => {
-          socket.emit(SOCKET_EVENTS.PLAYER_REMOVE, { playerId });
+          send(SOCKET_EVENTS.PLAYER_REMOVE, { playerId });
           setSelectedId(null);
         }}
-        onConvertToReal={(playerId) => socket.emit(SOCKET_EVENTS.PLAYER_CONVERT_TO_REAL, { playerId })}
+        onConvertToReal={(playerId) => send(SOCKET_EVENTS.PLAYER_CONVERT_TO_REAL, { playerId })}
       />
 
       <SetupChoiceModal
         pending={store.pendingSetupChoices}
         onAnswer={(roleId, chosenValue) => {
-          socket.emit(SOCKET_EVENTS.ROLES_SETUP_CHOICE_ANSWER, { roleId, chosenValue });
+          send(SOCKET_EVENTS.ROLES_SETUP_CHOICE_ANSWER, { roleId, chosenValue });
           store.clearPendingChoice(roleId);
         }}
       />
@@ -316,7 +319,7 @@ export function HostGamePage() {
       <button
         type="button"
         onClick={() => setCodeModalOpen(true)}
-        className="text-center text-xs text-ink/70 hover:text-ink"
+        className="py-3 text-center text-xs text-ink/70 hover:text-ink"
       >
         Join code: <span className="font-mono">{store.game?.code}</span> - share this with players.
       </button>

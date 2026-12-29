@@ -8,6 +8,7 @@ import { withGameLock } from '../state/gameLock';
 import { loadGameStateByCode } from '../state/gameStore';
 import { broadcastRoster } from '../socket/broadcast';
 import { getIO } from '../socket/ioInstance';
+import { sendServerError } from './serverError';
 
 export const gamesRouter = Router();
 
@@ -31,7 +32,7 @@ gamesRouter.post('/games', async (req, res) => {
 
     res.status(201).json({ gameId: game.id, code: game.code, hostToken: game.hostToken });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendServerError(res, err);
   }
 });
 
@@ -50,7 +51,7 @@ gamesRouter.get('/games/:code', async (req, res) => {
       playerCount: state.players.size,
     });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendServerError(res, err);
   }
 });
 
@@ -78,6 +79,6 @@ gamesRouter.post('/games/:code/join', async (req, res) => {
     const { player } = result;
     res.status(201).json({ gameId: state.game.id, playerId: player.id, sessionToken: player.sessionToken });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendServerError(res, err);
   }
 });

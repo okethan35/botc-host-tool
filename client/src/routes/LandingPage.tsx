@@ -38,7 +38,7 @@ export function LandingPage() {
         printable grimoire reference.
       </p>
       <div className="flex flex-col items-center gap-3">
-        <Card className="flex flex-col items-center gap-3">
+        <Card className="flex w-full flex-col items-center gap-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-ink/70">Storyteller</h2>
           <Button onClick={() => setPickerOpen(true)} disabled={creating}>
             {creating ? 'Creating…' : 'Create a game'}
@@ -46,13 +46,13 @@ export function LandingPage() {
           <button
             type="button"
             onClick={() => navigate('/scripts')}
-            className="text-xs text-neutral underline underline-offset-2 hover:text-ink"
+            className="px-2 py-2.5 text-sm text-neutral underline underline-offset-2 hover:text-ink"
           >
             Build a custom script
           </button>
           {error ? <p className="text-sm text-evil">{error}</p> : null}
         </Card>
-        <Card className="flex flex-col items-center gap-3">
+        <Card className="flex w-full flex-col items-center gap-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-ink/70">Player</h2>
           <Button variant="secondary" onClick={() => navigate('/join')}>
             Join a game

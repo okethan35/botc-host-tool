@@ -11,7 +11,7 @@ import { Link } from 'react-router';
 export function TopBar() {
   return (
     <header className="border-b border-gold/30 bg-chrome">
-      <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
+      <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-2">
         <Link
           to="/"
           aria-label="Go to the home screen"
@@ -30,7 +30,7 @@ export function TopBar() {
 
         <Link
           to="/"
-          className="shrink-0 rounded-md border border-gold/40 px-2.5 py-1 text-xs font-medium uppercase tracking-wide text-cream/85 transition-colors hover:bg-gold/20 hover:text-cream focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/70"
+          className="shrink-0 rounded-md border border-gold/40 px-3 py-2.5 text-xs font-medium uppercase tracking-wide text-cream/85 transition-colors hover:bg-gold/20 hover:text-cream focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light/70"
         >
           Home
         </Link>

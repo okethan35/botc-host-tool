@@ -46,7 +46,7 @@ export function ScriptCodeCard({ code }: ScriptCodeCardProps) {
       <button
         type="button"
         onClick={() => void copy()}
-        className="mt-3 w-full rounded-lg border border-gold/50 bg-gold/20 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-gold/30"
+        className="mt-3 w-full rounded-lg border border-gold/50 bg-gold/20 px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-gold/30"
       >
         {copied ? 'Copied' : 'Copy code'}
       </button>

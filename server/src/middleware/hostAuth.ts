@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { sendServerError } from '../routes/serverError';
 import { loadGameState } from '../state/gameStore';
 import type { RuntimeState } from '../state/types';
 
@@ -28,7 +29,7 @@ export async function requireHostToken(
   try {
     state = await loadGameState(gameId);
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendServerError(res, err);
     return;
   }
   if (!state || token !== state.game.hostToken) {

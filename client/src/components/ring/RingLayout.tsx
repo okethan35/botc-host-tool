@@ -11,13 +11,30 @@ interface RingLayoutProps<T extends RingSeat> {
   players: T[];
   totalSeats: number;
   renderSeat: (player: T, index: number) => ReactNode;
-  /** Arc length (px) to reserve per seat so bubbles don't overlap as the table grows. */
-  seatFootprint?: number;
+  /** Tallest a rendered seat gets (px), so neighbors never cover each other. */
+  seatHeight?: number;
 }
 
+const SEAT_WIDTH = 96; // Seat's w-24
+const SEAT_GAP = 4;
 const MIN_RADIUS = 150;
 /** Shrink to fit narrow screens, but stop while names are still legible and scroll instead. */
-const MIN_SCALE = 0.75;
+const MIN_SCALE = 0.7;
+/** Height to width of the oval used when a circle would have to shrink too far. */
+const OVAL_ASPECT = 1.6;
+
+/** Smallest horizontal radius at which no two seats overlap, for a ring `aspect` times as tall as wide. */
+function minRadius(totalSeats: number, width: number, height: number, aspect: number): number {
+  const spots = Array.from({ length: totalSeats }, (_, i) => polarToCartesian(i, totalSeats, 1));
+  let radius = 0;
+  spots.forEach((a, i) => {
+    for (const b of spots.slice(i + 1)) {
+      // Two seats are clear of each other once either axis separates them.
+      radius = Math.max(radius, Math.min(width / Math.abs(a.x - b.x), height / (aspect * Math.abs(a.y - b.y))));
+    }
+  });
+  return radius;
+}
 
 /**
  * Pure/presentational ring layout: positions seats in a circle via
@@ -27,8 +44,8 @@ const MIN_SCALE = 0.75;
  * own ring independently (see server/src/services/pdf.ts) since it isn't
  * React, but shares this same `polarToCartesian` geometry function.
  *
- * Radius grows with seat count (rather than a fixed size) so large tables
- * (12+ players) get more circumference instead of cramming seats together.
+ * The ring is as big as it takes for no two seats to overlap. Where that circle
+ * is too wide (a phone with a big table) it becomes a tall oval instead.
  *
  * Seats are keyed by player `id`, not `seatPosition` - keying by position
  * would make React reuse a slot's DOM node for whichever player now sits
@@ -43,15 +60,8 @@ export function RingLayout<T extends RingSeat>({
   players,
   totalSeats,
   renderSeat,
-  seatFootprint = 108,
+  seatHeight = 111,
 }: RingLayoutProps<T>) {
-  const radius =
-    totalSeats > 0
-      ? Math.max(MIN_RADIUS, (totalSeats * seatFootprint) / (2 * Math.PI))
-      : MIN_RADIUS;
-  const size = radius * 2 + seatFootprint + 40;
-  const center = size / 2;
-
   const containerRef = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState(Infinity);
   useLayoutEffect(() => {
@@ -63,7 +73,16 @@ export function RingLayout<T extends RingSeat>({
     observer.observe(container);
     return () => observer.disconnect();
   }, []);
-  const scale = Math.min(1, Math.max(MIN_SCALE, available / size));
+
+  const cellWidth = SEAT_WIDTH + SEAT_GAP;
+  const cellHeight = seatHeight + SEAT_GAP;
+  const circleRadius = Math.max(MIN_RADIUS, minRadius(totalSeats, cellWidth, cellHeight, 1));
+  const circleFits = available / (circleRadius * 2 + cellWidth) >= MIN_SCALE;
+  const radiusX = circleFits ? circleRadius : minRadius(totalSeats, cellWidth, cellHeight, OVAL_ASPECT);
+  const radiusY = circleFits ? circleRadius : radiusX * OVAL_ASPECT;
+  const width = radiusX * 2 + cellWidth;
+  const height = radiusY * 2 + cellHeight;
+  const scale = Math.min(1, Math.max(MIN_SCALE, available / width));
 
   // Sorted by a stable key (id), NOT seatPosition: visual position comes
   // entirely from the `transform` below, so DOM order doesn't need to match
@@ -79,29 +98,29 @@ export function RingLayout<T extends RingSeat>({
     <div ref={containerRef} className="w-full overflow-x-auto">
       <div
         className="mx-auto overflow-hidden"
-        style={{ width: size * scale, height: size * scale }}
+        style={{ width: width * scale, height: height * scale }}
       >
         <div
           className="relative origin-top-left"
-          style={{ width: size, height: size, transform: `scale(${scale})` }}
+          style={{ width, height, transform: `scale(${scale})` }}
         >
           <div
             className="absolute rounded-full border-2 border-dashed border-gold/50"
             style={{
-              left: center - radius,
-              top: center - radius,
-              width: radius * 2,
-              height: radius * 2,
+              left: width / 2 - radiusX,
+              top: height / 2 - radiusY,
+              width: radiusX * 2,
+              height: radiusY * 2,
             }}
           />
           {seated.map((player, index) => {
-            const { x, y } = polarToCartesian(player.seatPosition, totalSeats, radius);
+            const { x, y } = polarToCartesian(player.seatPosition, totalSeats, 1);
             return (
               <div
                 key={player.id}
                 className="absolute transition-transform duration-300 ease-in-out"
                 style={{
-                  transform: `translate(${center + x}px, ${center + y}px) translate(-50%, -50%)`,
+                  transform: `translate(${width / 2 + x * radiusX}px, ${height / 2 + y * radiusY}px) translate(-50%, -50%)`,
                 }}
               >
                 {renderSeat(player, index)}

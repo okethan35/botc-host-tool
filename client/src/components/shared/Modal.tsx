@@ -51,7 +51,7 @@ export function Modal({ open, onClose, title, opaque = false, children }: ModalP
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-ink/40 bg-paper-panel p-5 shadow-xl"
+        className="max-h-[90vh] w-full text-left max-w-lg overflow-y-auto rounded-xl border border-ink/40 bg-paper-panel p-5 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between gap-3">

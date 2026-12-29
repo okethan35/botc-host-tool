@@ -325,7 +325,8 @@ export function ScriptsPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
+      {/* On a phone the code and totals come before the long role list, and Save stays in reach. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_18rem]">
         <div className="flex flex-col gap-4">
           <TextField
             label="Script name"
@@ -341,12 +342,14 @@ export function ScriptsPage() {
           />
         </div>
 
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
-          {savedCode ? <ScriptCodeCard code={savedCode} /> : null}
-          <Card>
-            <ScriptSummaryPanel selectedRoles={selectedRoles} />
-          </Card>
-          <Button onClick={() => void handleSave()} disabled={saving || selectedIds.size === 0}>
+        <aside className="contents lg:sticky lg:top-4 lg:flex lg:flex-col lg:gap-4 lg:self-start">
+          <div className="order-first flex flex-col gap-4 lg:order-none">
+            {savedCode ? <ScriptCodeCard code={savedCode} /> : null}
+            <Card>
+              <ScriptSummaryPanel selectedRoles={selectedRoles} />
+            </Card>
+          </div>
+          <Button className="sticky bottom-3 z-10 py-3 shadow-lg disabled:bg-[#c3a4ea] lg:static lg:py-2 lg:shadow-none" onClick={() => void handleSave()} disabled={saving || selectedIds.size === 0}>
             {saving
               ? 'Saving…'
               : savedCode && ownerToken && !isPreset

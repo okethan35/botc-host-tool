@@ -219,7 +219,7 @@ export function SeatOrderEditor({ players, roles, onReorder }: SeatOrderEditorPr
           <RingLayout
             players={previewPlayers}
             totalSeats={previewPlayers.length}
-            seatFootprint={92}
+            seatHeight={52}
             renderSeat={(player) => <Seat label={player.displayName} sublabel={`Seat ${player.seatPosition + 1}`} />}
           />
         </div>
@@ -274,16 +274,16 @@ function SeatRow({
       </button>
       <span className="w-6 shrink-0 text-center text-xs text-ink/65">#{index + 1}</span>
       {role ? <RoleIcon roleName={role.name} iconUrl={role.iconUrl} size={26} /> : null}
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col break-words">
         <span className="font-medium text-ink">{displayName}</span>
         {role ? <span className="text-xs text-ink/70">{role.name}</span> : null}
       </div>
-      <div className="flex flex-col">
+      <div className="flex shrink-0">
         <button
           type="button"
           onClick={onMoveUp}
           disabled={isFirst}
-          className="px-1.5 leading-none text-ink/60 hover:text-ink disabled:opacity-25"
+          className="h-10 w-10 rounded-md leading-none text-ink/60 hover:bg-paper-deep hover:text-ink disabled:opacity-25"
           aria-label={`Move ${displayName} up one seat`}
         >
           ▲
@@ -292,7 +292,7 @@ function SeatRow({
           type="button"
           onClick={onMoveDown}
           disabled={isLast}
-          className="px-1.5 leading-none text-ink/60 hover:text-ink disabled:opacity-25"
+          className="h-10 w-10 rounded-md leading-none text-ink/60 hover:bg-paper-deep hover:text-ink disabled:opacity-25"
           aria-label={`Move ${displayName} down one seat`}
         >
           ▼

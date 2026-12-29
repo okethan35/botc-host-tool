@@ -7,6 +7,7 @@ import { prisma } from '../db/prisma';
 import { generateUniqueScriptCode } from '../services/joinCode';
 import { toSharedRole } from '../services/roles';
 import { generateHostToken } from '../services/session';
+import { sendServerError } from './serverError';
 
 export const scriptsRouter = Router();
 
@@ -63,7 +64,7 @@ scriptsRouter.get('/roles', async (_req, res) => {
     });
     res.json({ roles: roles.map(toSharedRole) });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendServerError(res, err);
   }
 });
 
@@ -77,7 +78,7 @@ scriptsRouter.get('/scripts', async (_req, res) => {
     });
     res.json({ scripts: scripts.map(toSharedScript) });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendServerError(res, err);
   }
 });
 
@@ -95,7 +96,7 @@ scriptsRouter.get('/scripts/:code', async (req, res) => {
     }
     res.json({ script: toSharedScript(script) });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendServerError(res, err);
   }
 });
 
@@ -128,7 +129,7 @@ scriptsRouter.post('/scripts', async (req, res) => {
       summary: summarizeScript(resolved.roles.map(toSharedRole)),
     });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendServerError(res, err);
   }
 });
 
@@ -188,7 +189,7 @@ scriptsRouter.post('/scripts/import', async (req, res) => {
 
     res.status(201).json({ script: toSharedScript(script), ownerToken, skipped });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendServerError(res, err);
   }
 });
 
@@ -235,6 +236,6 @@ scriptsRouter.put('/scripts/:code', async (req, res) => {
       summary: summarizeScript(resolved.roles.map(toSharedRole)),
     });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendServerError(res, err);
   }
 });

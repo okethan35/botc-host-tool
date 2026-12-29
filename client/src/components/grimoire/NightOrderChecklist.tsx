@@ -28,7 +28,7 @@ export function NightOrderChecklist({ nightNumber, items, onToggle }: NightOrder
               type="checkbox"
               checked={item.checked}
               onChange={(e) => onToggle(item.roleId, e.target.checked)}
-              className="mt-1 h-4 w-4"
+              className="mt-0.5 h-6 w-6 shrink-0"
             />
             <div className="flex flex-col">
               <span className="font-medium text-ink">

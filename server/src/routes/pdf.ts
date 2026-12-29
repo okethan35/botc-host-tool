@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireHostToken } from '../middleware/hostAuth';
 import type { HostAuthedRequest } from '../middleware/hostAuth';
 import { renderGrimoirePdf } from '../services/pdf';
+import { sendServerError } from './serverError';
 
 export const pdfRouter = Router();
 
@@ -19,6 +20,6 @@ pdfRouter.get('/games/:gameId/pdf', requireHostToken, async (req: HostAuthedRequ
     res.setHeader('Content-Disposition', `attachment; filename="botc-${state.game.code}.pdf"`);
     res.send(pdf);
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendServerError(res, err);
   }
 });
