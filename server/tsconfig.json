@@ -3,9 +3,8 @@
   "compilerOptions": {
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "rootDir": "src",
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["src"]
+  "include": ["src", "test"]
 }

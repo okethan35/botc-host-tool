@@ -17,7 +17,7 @@ export function GrimoireView({ players, roles, onAddPhantom, onSelectPlayer, onA
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PhantomPlayerForm onAdd={onAddPhantom} />
-        <RoleAssignButton onAssign={onAssignRoles} playerCount={players.length} />
+        <RoleAssignButton onAssign={onAssignRoles} playerCount={players.length} alreadyDealt={players.some((p) => p.roleId)} />
       </div>
 
       <RosterList players={players} roles={roles} onSelect={onSelectPlayer} />

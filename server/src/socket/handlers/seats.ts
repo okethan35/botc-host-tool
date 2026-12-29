@@ -1,17 +1,14 @@
 import { SOCKET_EVENTS } from 'shared';
 import { prisma } from '../../db/prisma';
-import { buildBoardUpdate, toHostPlayer } from '../../services/publicBoard';
 import { checkSeatingConstraints } from '../../services/roleAssignment/effects/seatingConstraint';
-import { gameRoom, hostRoom } from '../rooms';
-import { requireHostState } from './guards';
+import { broadcastRoster } from '../broadcast';
+import { onHost } from '../on';
+import { hostRoom } from '../rooms';
 import type { TypedServer, TypedSocket } from '../types';
 
 /** Seat drag-reorder (spec feature 4) - rewrites all seatPositions in one transaction. */
 export function registerSeatsHandlers(io: TypedServer, socket: TypedSocket): void {
-  socket.on(SOCKET_EVENTS.SEATS_REORDER, async ({ orderedPlayerIds }) => {
-    const state = requireHostState(socket);
-    if (!state) return;
-
+  onHost(socket, SOCKET_EVENTS.SEATS_REORDER, async (state, { orderedPlayerIds }) => {
     const currentIds = new Set(state.players.keys());
     const incomingIds = new Set(orderedPlayerIds);
     const validPayload =
@@ -19,7 +16,7 @@ export function registerSeatsHandlers(io: TypedServer, socket: TypedSocket): voi
 
     if (!validPayload) {
       socket.emit(SOCKET_EVENTS.ERROR, {
-        message: 'seats:reorder payload must include every current player exactly once.',
+        message: 'The player list changed while you were reordering. Please try again.',
         code: 'INVALID_SEAT_ORDER',
       });
       return;
@@ -36,10 +33,7 @@ export function registerSeatsHandlers(io: TypedServer, socket: TypedSocket): voi
       if (player) player.seatPosition = index;
     });
 
-    io.to(gameRoom(state.game.id)).emit(SOCKET_EVENTS.BOARD_UPDATE, buildBoardUpdate(state));
-    io.to(hostRoom(state.game.id)).emit(SOCKET_EVENTS.GRIMOIRE_UPDATE, {
-      players: [...state.players.values()].map(toHostPlayer),
-    });
+    broadcastRoster(io, state);
 
     // Non-blocking re-check for any in-play role carrying a seatingConstraint effect.
     const warnings = checkSeatingConstraints(state);

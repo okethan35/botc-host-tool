@@ -16,8 +16,11 @@ export function buildNightOrderChecklist(state: RuntimeState, nightNumber: numbe
     const order = isFirstNight ? role.firstNightOrder : role.otherNightOrder;
     if (order === null || order === undefined) continue;
 
-    const player = players.find((p) => p.roleId === role.id) ?? null;
+    // Someone who only believes they have this role is still woken for it.
+    const holder = players.find((p) => p.roleId === role.id);
+    const player = holder ?? players.find((p) => p.believedRoleId === role.id);
     if (!player) continue; // role not in play this game
+    const actualRole = holder ? undefined : state.roles.find((r) => r.id === player.roleId);
 
     const neighbors = getNeighbors(players, player.seatPosition);
     const key = `${nightNumber}:${role.id}`;
@@ -28,6 +31,7 @@ export function buildNightOrderChecklist(state: RuntimeState, nightNumber: numbe
       order,
       seatPosition: player.seatPosition,
       playerDisplayName: player.displayName,
+      actualRoleName: actualRole?.name ?? null,
       reminderText: role.reminderText,
       checked: state.nightOrderProgress.get(key) ?? false,
       neighborLeft: neighbors.left?.displayName ?? null,

@@ -10,6 +10,7 @@ import {
   rememberScript,
 } from '../../lib/scripts';
 import type { SavedScriptRef } from '../../lib/scripts';
+import { ScriptUpload } from './ScriptUpload';
 import { Modal } from '../shared/Modal';
 import { Button } from '../shared/Button';
 
@@ -34,6 +35,7 @@ export function ScriptPickerModal({ open, onClose, onPick, busy = false }: Scrip
     if (!open) return;
     let cancelled = false;
     setLoading(true);
+    setError(null);
     (async () => {
       try {
         const [{ scripts }, { roles }] = await Promise.all([fetchPresetScripts(), fetchRoleCatalog()]);
@@ -147,6 +149,11 @@ export function ScriptPickerModal({ open, onClose, onPick, busy = false }: Scrip
               Use
             </Button>
           </form>
+        </section>
+
+        <section className="flex flex-col gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-ink/65">Upload a script</h3>
+          <ScriptUpload onImported={(script, skipped) => navigate(`/scripts/${script.code}`, { state: { skipped } })} />
         </section>
 
         <div className="border-t border-ink/20 pt-3">

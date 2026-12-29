@@ -62,7 +62,7 @@ export function ScriptBuilder({ roles, selectedIds, onToggle, onBulk, readOnly =
                 <button
                   type="button"
                   onClick={() => onBulk(teamIds, !allSelected)}
-                  className="text-xs text-neutral underline underline-offset-2 hover:text-ink"
+                  className="px-2 py-2 text-xs text-neutral underline underline-offset-2 hover:text-ink"
                 >
                   {allSelected ? 'Clear all' : 'Select all'}
                 </button>
@@ -94,7 +94,7 @@ export function ScriptBuilder({ roles, selectedIds, onToggle, onBulk, readOnly =
                           : 'border-ink/25 bg-paper/60 text-ink/75 hover:border-ink/50 hover:text-ink'
                       }`}
                     >
-                      <RoleIcon roleName={role.name} size={22} />
+                      <RoleIcon roleName={role.name} iconUrl={role.iconUrl} size={22} />
                       <span className="font-medium">{role.name}</span>
                     </button>
                   </li>

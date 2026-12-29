@@ -5,13 +5,19 @@ interface RoleAssignButtonProps {
   onAssign: () => void;
   disabled?: boolean;
   playerCount: number;
+  alreadyDealt: boolean;
 }
 
-export function RoleAssignButton({ onAssign, disabled, playerCount }: RoleAssignButtonProps) {
+export function RoleAssignButton({ onAssign, disabled, playerCount, alreadyDealt }: RoleAssignButtonProps) {
   const outOfRange = playerCount < MIN_PLAYERS || playerCount > MAX_PLAYERS;
   return (
     <div className="flex flex-col items-start gap-1">
-      <Button onClick={onAssign} disabled={disabled || outOfRange}>
+      <Button
+        onClick={() => {
+          if (alreadyDealt && !window.confirm('Deal new roles to everyone? This replaces the roles already assigned.')) return;
+          onAssign();
+        }}
+        disabled={disabled || outOfRange}>
         Assign roles ({playerCount} players)
       </Button>
       {outOfRange ? (

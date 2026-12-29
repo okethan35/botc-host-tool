@@ -5,6 +5,8 @@ export interface NightOrderItem {
   order: number;
   seatPosition: number | null;
   playerDisplayName: string | null;
+  /** Set when the player only believes they have this role: what they really are. */
+  actualRoleName: string | null;
   reminderText: string;
   checked: boolean;
   neighborLeft: string | null;

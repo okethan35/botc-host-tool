@@ -16,7 +16,7 @@ interface SetupChoiceModalProps {
 export function SetupChoiceModal({ pending, onAnswer }: SetupChoiceModalProps) {
   if (pending.length === 0) return null;
   return (
-    <Modal open onClose={() => undefined} title="Setup choice required">
+    <Modal open title="Setup choice required">
       <div className="flex flex-col gap-4">
         {pending.map((choice) => (
           <SetupChoiceRow key={choice.roleId} choice={choice} onAnswer={onAnswer} />

@@ -53,6 +53,15 @@ body {
   background-attachment: fixed;
 }
 
+/* iOS zooms the whole page in when you focus a field with text under 16px. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 h1,
 h2,
 h3 {

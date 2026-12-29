@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { OwnRoleReveal, PublicGame, PublicPlayer } from 'shared';
+import type { Nomination, OwnRoleReveal, PublicGame, PublicPlayer } from 'shared';
 
 interface PlayerState {
   connected: boolean;
@@ -9,14 +9,22 @@ interface PlayerState {
   players: PublicPlayer[];
   self: PublicPlayer | null;
   ownRole: OwnRoleReveal | null;
+  nominations: Nomination[];
   errorMessage: string | null;
 
   setConnected: (connected: boolean) => void;
   setInvalid: (reason: string) => void;
-  setResumed: (game: PublicGame, players: PublicPlayer[], self: PublicPlayer, ownRole: OwnRoleReveal | null) => void;
+  setResumed: (
+    game: PublicGame,
+    players: PublicPlayer[],
+    self: PublicPlayer,
+    ownRole: OwnRoleReveal | null,
+    nominations: Nomination[],
+  ) => void;
+  setNominations: (nominations: Nomination[]) => void;
   setBoard: (game: PublicGame, players: PublicPlayer[]) => void;
   setPhase: (phase: PublicGame['phase'], nightNumber: number) => void;
-  setOwnRole: (ownRole: OwnRoleReveal) => void;
+  setOwnRole: (ownRole: OwnRoleReveal | null) => void;
   setError: (message: string | null) => void;
   reset: () => void;
 }
@@ -29,6 +37,7 @@ const initial = {
   players: [] as PublicPlayer[],
   self: null as PublicPlayer | null,
   ownRole: null as OwnRoleReveal | null,
+  nominations: [] as Nomination[],
   errorMessage: null as string | null,
 };
 
@@ -36,8 +45,9 @@ export const usePlayerStore = create<PlayerState>((set) => ({
   ...initial,
   setConnected: (connected) => set({ connected }),
   setInvalid: (invalidReason) => set({ invalid: true, invalidReason }),
-  setResumed: (game, players, self, ownRole) =>
-    set({ game, players, self, ownRole, invalid: false, invalidReason: null }),
+  setResumed: (game, players, self, ownRole, nominations) =>
+    set({ game, players, self, ownRole, nominations, invalid: false, invalidReason: null }),
+  setNominations: (nominations) => set({ nominations }),
   setBoard: (game, players) => set({ game, players }),
   setPhase: (phase, nightNumber) => set((s) => (s.game ? { game: { ...s.game, phase, nightNumber } } : {})),
   setOwnRole: (ownRole) => set({ ownRole }),

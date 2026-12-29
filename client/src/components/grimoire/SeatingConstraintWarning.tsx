@@ -17,7 +17,7 @@ export function SeatingConstraintWarning({ warnings }: SeatingConstraintWarningP
   if (warnings.length === 0 || dismissedKey === key) return null;
 
   return (
-    <div className="flex items-start justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-300">
+    <div className="flex items-start justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900">
       <ul className="flex flex-col gap-1">
         {warnings.map((w) => (
           <li key={`${w.roleId}-${w.message}`}>{w.message}</li>
@@ -26,7 +26,7 @@ export function SeatingConstraintWarning({ warnings }: SeatingConstraintWarningP
       <button
         type="button"
         onClick={() => setDismissedKey(key)}
-        className="shrink-0 rounded px-2 py-0.5 text-amber-300 hover:bg-amber-500/20"
+        className="shrink-0 rounded px-2 py-0.5 text-amber-900 hover:bg-amber-500/20"
       >
         Dismiss
       </button>

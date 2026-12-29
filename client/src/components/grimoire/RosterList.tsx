@@ -31,7 +31,7 @@ export function RosterList({ players, roles, onSelect }: RosterListProps) {
             >
               <div className="flex items-center gap-3">
                 <span className="w-6 shrink-0 text-center text-xs text-ink/65">#{player.seatPosition + 1}</span>
-                {role ? <RoleIcon roleName={role.name} size={28} /> : null}
+                {role ? <RoleIcon roleName={role.name} iconUrl={role.iconUrl} size={28} /> : null}
                 <div className="flex flex-col">
                   <span className="font-medium text-ink">
                     {player.displayName}
@@ -47,7 +47,7 @@ export function RosterList({ players, roles, onSelect }: RosterListProps) {
               <div className="flex items-center gap-2">
                 <ColorBadge alignment={player.alignment} />
                 <span className={`text-xs font-medium ${player.alive ? 'text-good' : 'text-ink/65'}`}>
-                  {player.alive ? 'Alive' : 'Dead'}
+                  {player.alive ? 'Alive' : player.ghostVoteUsed ? 'Dead, no vote' : 'Dead'}
                 </span>
               </div>
             </button>

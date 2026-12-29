@@ -3,7 +3,9 @@ import { prisma } from '../../db/prisma';
 import { getCachedGameState, loadGameState } from '../../state/gameStore';
 import { toHostPlayer, toPublicGame, toPublicPlayer } from '../../services/publicBoard';
 import { buildOwnRoleReveal } from '../../services/ownRole';
-import { gameRoom, hostRoom } from '../rooms';
+import { listPending } from '../../services/roleAssignment/pendingChoices';
+import { toPublicNominations } from '../../services/voting';
+import { gameRoom, hostRoom, playerRoom } from '../rooms';
 import type { TypedServer, TypedSocket } from '../types';
 
 /**
@@ -44,7 +46,9 @@ export function registerSessionHandlers(io: TypedServer, socket: TypedSocket): v
           },
           players: [...state.players.values()].map(toHostPlayer),
           roles: state.roles,
+          nominations: toPublicNominations(state),
         });
+        socket.emit(SOCKET_EVENTS.ROLES_SETUP_CHOICE_REQUIRED, { pending: listPending(state.game.id) });
         return;
       }
 
@@ -60,18 +64,23 @@ export function registerSessionHandlers(io: TypedServer, socket: TypedSocket): v
       socket.data.gameId = state.game.id;
       socket.data.role = 'player';
       socket.data.playerId = player.id;
-      await socket.join(gameRoom(state.game.id));
+      await socket.join([gameRoom(state.game.id), playerRoom(player.id)]);
 
-      const ownRole = player.roleId ? buildOwnRoleReveal(state, player) : null;
+      const ownRole = buildOwnRoleReveal(state, player);
       socket.emit(SOCKET_EVENTS.SESSION_RESUMED, {
         role: 'player',
         game: toPublicGame(state),
         players: [...state.players.values()].map(toPublicPlayer),
         self: toPublicPlayer(player),
         ownRole,
+        nominations: toPublicNominations(state),
       });
     } catch (err) {
-      socket.emit(SOCKET_EVENTS.SESSION_INVALID, { reason: (err as Error).message });
+      // Not SESSION_INVALID: that makes the client throw its token away, and a
+      // database hiccup must not lock a host out of their own game. Dropping the
+      // transport makes the client reconnect and authenticate again by itself.
+      console.error('session:auth failed:', err);
+      socket.conn.close();
     }
   });
 
@@ -86,7 +95,9 @@ async function handleDisconnect(socket: TypedSocket): Promise<void> {
 
   const state = getCachedGameState(gameId);
   const player = state?.players.get(playerId);
-  if (!player) return;
+  // A phone that dropped and reconnected is already on a newer socket by the
+  // time the old one times out; don't wipe that one.
+  if (!player || player.socketId !== socket.id) return;
 
   player.socketId = null;
   try {

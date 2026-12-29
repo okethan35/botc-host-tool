@@ -1,46 +1,38 @@
+import type { Role as PrismaRole } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { Router } from 'express';
-import { summarizeScript } from 'shared';
-import type { Role, Script } from 'shared';
+import { parseScriptFile, summarizeScript } from 'shared';
+import type { ParsedScriptFile, Script } from 'shared';
 import { prisma } from '../db/prisma';
 import { generateUniqueScriptCode } from '../services/joinCode';
+import { toSharedRole } from '../services/roles';
 import { generateHostToken } from '../services/session';
+import { sendServerError } from './serverError';
 
 export const scriptsRouter = Router();
 
-type PrismaRoleRow = Awaited<ReturnType<typeof prisma.role.findMany>>[number];
-
-function toSharedRole(role: PrismaRoleRow): Role {
-  return {
-    id: role.id,
-    name: role.name,
-    team: role.team,
-    abilityText: role.abilityText,
-    faqText: role.faqText,
-    firstNightOrder: role.firstNightOrder,
-    otherNightOrder: role.otherNightOrder,
-    reminderText: role.reminderText,
-    setupEffect: (role.setupEffect as never) ?? null,
-  };
-}
+/** Scripts are always loaded with their roles, so homebrew ones can be sent along. */
+const WITH_ROLES = { roles: { select: { role: true } } } as const;
 
 function toSharedScript(script: {
   id: string;
   name: string;
   isPreset: boolean;
   code: string | null;
-  roles: { roleId: string }[];
+  roles: { role: PrismaRole }[];
 }): Script {
   return {
     id: script.id,
     name: script.name,
     isPreset: script.isPreset,
     code: script.code,
-    roleIds: script.roles.map((r) => r.roleId),
+    roleIds: script.roles.map((r) => r.role.id),
+    customRoles: script.roles.filter((r) => r.role.catalogKey === null).map((r) => toSharedRole(r.role)),
   };
 }
 
 /** Validates a submitted selection and returns the resolved role rows. */
-async function resolveSelection(roleIds: unknown): Promise<{ error: string } | { roles: PrismaRoleRow[] }> {
+async function resolveSelection(roleIds: unknown): Promise<{ error: string } | { roles: PrismaRole[] }> {
   if (!Array.isArray(roleIds) || roleIds.some((id) => typeof id !== 'string')) {
     return { error: 'roleIds must be an array of role ids.' };
   }
@@ -66,10 +58,13 @@ function readName(value: unknown): string {
 /** GET /api/roles - the full catalog, for the script builder. */
 scriptsRouter.get('/roles', async (_req, res) => {
   try {
-    const roles = await prisma.role.findMany({ orderBy: [{ team: 'asc' }, { name: 'asc' }] });
+    const roles = await prisma.role.findMany({
+      where: { catalogKey: { not: null } },
+      orderBy: [{ team: 'asc' }, { name: 'asc' }],
+    });
     res.json({ roles: roles.map(toSharedRole) });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendServerError(res, err);
   }
 });
 
@@ -78,12 +73,12 @@ scriptsRouter.get('/scripts', async (_req, res) => {
   try {
     const scripts = await prisma.script.findMany({
       where: { isPreset: true },
-      include: { roles: { select: { roleId: true } } },
+      include: WITH_ROLES,
       orderBy: { name: 'asc' },
     });
     res.json({ scripts: scripts.map(toSharedScript) });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendServerError(res, err);
   }
 });
 
@@ -93,7 +88,7 @@ scriptsRouter.get('/scripts/:code', async (req, res) => {
     const code = (req.params.code ?? '').toUpperCase();
     const script = await prisma.script.findUnique({
       where: { code },
-      include: { roles: { select: { roleId: true } } },
+      include: WITH_ROLES,
     });
     if (!script) {
       res.status(404).json({ error: 'No saved script with that code.' });
@@ -101,7 +96,7 @@ scriptsRouter.get('/scripts/:code', async (req, res) => {
     }
     res.json({ script: toSharedScript(script) });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendServerError(res, err);
   }
 });
 
@@ -125,7 +120,7 @@ scriptsRouter.post('/scripts', async (req, res) => {
         ownerToken,
         roles: { create: resolved.roles.map((r) => ({ roleId: r.id })) },
       },
-      include: { roles: { select: { roleId: true } } },
+      include: WITH_ROLES,
     });
 
     res.status(201).json({
@@ -134,7 +129,67 @@ scriptsRouter.post('/scripts', async (req, res) => {
       summary: summarizeScript(resolved.roles.map(toSharedRole)),
     });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendServerError(res, err);
+  }
+});
+
+/**
+ * POST /api/scripts/import - save an uploaded script file as a custom script.
+ * Homebrew characters defined in the file become Role rows of their own,
+ * outside the global catalog.
+ */
+scriptsRouter.post('/scripts/import', async (req, res) => {
+  try {
+    const catalog = await prisma.role.findMany({
+      where: { catalogKey: { not: null } },
+      select: { id: true, name: true, team: true, abilityText: true },
+    });
+    let parsed: ParsedScriptFile;
+    try {
+      parsed = parseScriptFile(req.body?.script, catalog);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
+      return;
+    }
+
+    const { catalogRoleIds, homebrew, skipped } = parsed;
+    const hasDemon =
+      homebrew.some((r) => r.team === 'demon') ||
+      catalog.some((r) => r.team === 'demon' && catalogRoleIds.includes(r.id));
+    if (!hasDemon) {
+      res.status(400).json({ error: 'No Demon found in that file. Is it a Blood on the Clocktower script?' });
+      return;
+    }
+
+    const code = await generateUniqueScriptCode();
+    const ownerToken = generateHostToken();
+    const script = await prisma.script.create({
+      data: {
+        name: parsed.name ?? (readName(req.body?.fallbackName) || 'Uploaded script'),
+        isPreset: false,
+        code,
+        ownerToken,
+        roles: {
+          create: [
+            ...catalogRoleIds.map((id) => ({ role: { connect: { id } } })),
+            ...homebrew.map(({ setupEffect, ...fields }) => ({
+              role: {
+                create: {
+                  ...fields,
+                  faqText: '',
+                  setupEffect: setupEffect ? (setupEffect as unknown as Prisma.InputJsonValue) : Prisma.JsonNull,
+                },
+              },
+            })),
+          ],
+        },
+      },
+      include: WITH_ROLES,
+    });
+
+    res.status(201).json({ script: toSharedScript(script), ownerToken, skipped });
+  } catch (err) {
+    sendServerError(res, err);
   }
 });
 
@@ -172,7 +227,7 @@ scriptsRouter.put('/scripts/:code', async (req, res) => {
       prisma.script.update({
         where: { id: existing.id },
         data: { name },
-        include: { roles: { select: { roleId: true } } },
+        include: WITH_ROLES,
       }),
     ]);
 
@@ -181,6 +236,6 @@ scriptsRouter.put('/scripts/:code', async (req, res) => {
       summary: summarizeScript(resolved.roles.map(toSharedRole)),
     });
   } catch (err) {
-    res.status(500).json({ error: (err as Error).message });
+    sendServerError(res, err);
   }
 });

@@ -11,8 +11,8 @@ function toJsonInput(value: unknown): Prisma.InputJsonValue | typeof Prisma.Json
 }
 
 async function main() {
-  // --- Roles: upsert the global catalog by name -----------------------------
-  // Keyed on name (not id) so re-seeding updates text in place and existing
+  // --- Roles: upsert the global catalog by catalogKey -----------------------
+  // Keyed on catalogKey (not id) so re-seeding updates text in place and existing
   // Player.roleId references keep resolving.
   for (const role of ROLE_CATALOG) {
     const fields = {
@@ -25,14 +25,14 @@ async function main() {
       setupEffect: toJsonInput(role.setupEffect),
     };
     await prisma.role.upsert({
-      where: { name: role.name },
+      where: { catalogKey: role.name },
       update: fields,
-      create: { name: role.name, ...fields },
+      create: { name: role.name, catalogKey: role.name, ...fields },
     });
   }
 
   const roleIdByName = new Map(
-    (await prisma.role.findMany({ select: { id: true, name: true } })).map((r) => [r.name, r.id]),
+    (await prisma.role.findMany({ where: { catalogKey: { not: null } }, select: { id: true, name: true } })).map((r) => [r.name, r.id]),
   );
 
   // --- Preset scripts + their membership ------------------------------------

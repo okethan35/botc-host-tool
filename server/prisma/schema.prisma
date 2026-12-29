@@ -78,6 +78,7 @@ model Game {
 
   players            Player[]
   nightOrderProgress NightOrderProgress[]
+  nominations        Nomination[]
 }
 
 model Player {
@@ -104,22 +105,33 @@ model Player {
   believedRole   Role?      @relation("BelievedRole", fields: [believedRoleId], references: [id])
   alignment     Alignment?
   alive         Boolean    @default(true)
+  /// Dead players get one vote for the rest of the game; true once it's spent.
+  ghostVoteUsed Boolean    @default(false)
+  /// Butler only: the player whose hand must be up before theirs can be.
+  /// Host-set, and only ever shown to the host and the Butler themselves.
+  butlerMasterId String?
   hostNotes     String     @default("")
   isHost        Boolean    @default(false)
   createdAt     DateTime   @default(now())
 }
 
-/// Global role catalog. Roles are script-independent; membership lives in
-/// ScriptRole so the same row is shared by every script that includes it.
+/// Roles are script-independent; membership lives in ScriptRole so the same row
+/// is shared by every script that includes it. Two kinds live here: the global
+/// catalog (catalogKey set, seeded) and homebrew characters that arrived inside
+/// an uploaded script file (catalogKey null, so names are free to collide).
 model Role {
   id               String  @id @default(cuid())
-  name             String  @unique
+  /// Same as `name` for catalog roles, null for homebrew ones.
+  catalogKey       String? @unique
+  name             String
   team             Team
   abilityText      String
   faqText          String
   firstNightOrder  Int?
   otherNightOrder  Int?
   reminderText     String
+  /// Remote icon supplied by an uploaded script; catalog icons ship with the client.
+  iconUrl          String?
   /// Nullable JSON, typed in shared/src/types/role.ts as SetupEffect (a
   /// discriminated union) - Prisma Json has no native union support.
   setupEffect      Json?
@@ -140,4 +152,31 @@ model NightOrderProgress {
   checked     Boolean @default(false)
 
   @@unique([gameId, nightNumber, roleId])
+}
+
+enum NominationStatus {
+  open
+  closed
+}
+
+/// One nomination and its vote. At most one per game is open at a time.
+/// Player ids here are plain strings, not relations, so the record of a vote
+/// survives the player being removed from the game.
+model Nomination {
+  id            String           @id @default(cuid())
+  gameId        String
+  game          Game             @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  /// The day this happened on (day N follows night N).
+  dayNumber     Int
+  nominatorId   String?
+  nomineeId     String
+  status        NominationStatus @default(open)
+  /// Everyone with a hand up, and the subset who voted while dead.
+  voterIds      String[]
+  ghostVoterIds String[]
+  /// Majority threshold, frozen when the vote closes.
+  votesNeeded   Int              @default(0)
+  createdAt     DateTime         @default(now())
+
+  @@index([gameId])
 }

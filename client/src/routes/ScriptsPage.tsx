@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import type { Role, Script } from 'shared';
 import {
   createScript,
@@ -14,6 +14,7 @@ import {
 import type { SavedScriptRef } from '../lib/scripts';
 import { ScriptBuilder } from '../components/scripts/ScriptBuilder';
 import { ScriptSummaryPanel } from '../components/scripts/ScriptSummaryPanel';
+import { ScriptUpload } from '../components/scripts/ScriptUpload';
 import { ScriptCodeCard } from '../components/scripts/ScriptCodeCard';
 import { Button } from '../components/shared/Button';
 import { Card } from '../components/shared/Card';
@@ -29,6 +30,9 @@ const NEW_SCRIPT_PATH = 'new';
 export function ScriptsPage() {
   const { code } = useParams<{ code?: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  /** Set when we got here by uploading a file: characters it couldn't use. */
+  const skipped = (location.state as { skipped?: string[] } | null)?.skipped;
 
   const [catalog, setCatalog] = useState<Role[]>([]);
   const [presets, setPresets] = useState<Script[]>([]);
@@ -40,6 +44,8 @@ export function ScriptsPage() {
   const [name, setName] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [openScript, setOpenScript] = useState<Script | null>(null);
+  /** Homebrew roles from the open script; kept while editing so they can be re-added. */
+  const [customRoles, setCustomRoles] = useState<Role[]>([]);
   const [ownerToken, setOwnerToken] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
   const [savedCode, setSavedCode] = useState<string | null>(null);
@@ -72,6 +78,7 @@ export function ScriptsPage() {
     if (code === NEW_SCRIPT_PATH) return;
     if (!code) {
       setOpenScript(null);
+      setCustomRoles([]);
       setSelectedIds(new Set());
       setName('');
       setOwnerToken(undefined);
@@ -85,6 +92,8 @@ export function ScriptsPage() {
         const { script } = await fetchScriptByCode(code);
         if (cancelled) return;
         setOpenScript(script);
+        setCustomRoles(script.customRoles);
+        setMine(loadMyScripts());
         setName(script.name);
         setSelectedIds(new Set(script.roleIds));
         setSavedCode(script.code);
@@ -98,9 +107,10 @@ export function ScriptsPage() {
     };
   }, [code]);
 
+  const availableRoles = useMemo(() => [...catalog, ...customRoles], [catalog, customRoles]);
   const selectedRoles = useMemo(
-    () => catalog.filter((r) => selectedIds.has(r.id)),
-    [catalog, selectedIds],
+    () => availableRoles.filter((r) => selectedIds.has(r.id)),
+    [availableRoles, selectedIds],
   );
 
   const toggle = useCallback((roleId: string) => {
@@ -125,6 +135,7 @@ export function ScriptsPage() {
 
   function startFrom(script: Script | null) {
     setOpenScript(null);
+    setCustomRoles([]);
     setSavedCode(null);
     setOwnerToken(undefined);
     setName(script ? `${script.name} (copy)` : '');
@@ -253,6 +264,14 @@ export function ScriptsPage() {
         </section>
 
         <section className="flex flex-col gap-2">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-ink/70">Upload a script</h2>
+          <p className="text-sm text-ink/70">
+            Use the JSON file from the official script tool or a site like botcscripts.com. Homebrew characters work too.
+          </p>
+          <ScriptUpload onImported={(script, skipped) => navigate(`/scripts/${script.code}`, { state: { skipped } })} />
+        </section>
+
+        <section className="flex flex-col gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-ink/70">Load by code</h2>
           <form
             className="flex items-end gap-2"
@@ -294,8 +313,20 @@ export function ScriptsPage() {
         </p>
       ) : null}
       {error ? <p className="text-sm text-evil">{error}</p> : null}
+      {skipped ? (
+        <div className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-sm text-ink/80">
+          <p>Script uploaded and saved. Pick it under &quot;My saved scripts&quot; when you create a game.</p>
+          {skipped.length > 0 ? (
+            <p className="mt-1">
+              Left out, because this app can&apos;t deal them: <strong>{skipped.join(', ')}</strong>. Travellers, Fabled
+              and Loric aren&apos;t supported, so run those by hand.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
+      {/* On a phone the code and totals come before the long role list, and Save stays in reach. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1fr_18rem]">
         <div className="flex flex-col gap-4">
           <TextField
             label="Script name"
@@ -304,19 +335,21 @@ export function ScriptsPage() {
             onChange={(e) => setName(e.target.value)}
           />
           <ScriptBuilder
-            roles={catalog}
+            roles={availableRoles}
             selectedIds={selectedIds}
             onToggle={toggle}
             onBulk={bulk}
           />
         </div>
 
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
-          {savedCode ? <ScriptCodeCard code={savedCode} /> : null}
-          <Card>
-            <ScriptSummaryPanel selectedRoles={selectedRoles} />
-          </Card>
-          <Button onClick={() => void handleSave()} disabled={saving || selectedIds.size === 0}>
+        <aside className="contents lg:sticky lg:top-4 lg:flex lg:flex-col lg:gap-4 lg:self-start">
+          <div className="order-first flex flex-col gap-4 lg:order-none">
+            {savedCode ? <ScriptCodeCard code={savedCode} /> : null}
+            <Card>
+              <ScriptSummaryPanel selectedRoles={selectedRoles} />
+            </Card>
+          </div>
+          <Button className="sticky bottom-3 z-10 py-3 shadow-lg disabled:bg-[#c3a4ea] lg:static lg:py-2 lg:shadow-none" onClick={() => void handleSave()} disabled={saving || selectedIds.size === 0}>
             {saving
               ? 'Saving…'
               : savedCode && ownerToken && !isPreset

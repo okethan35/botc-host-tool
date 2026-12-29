@@ -5,6 +5,7 @@ import { RoleIcon } from '../shared/RoleIcon';
 
 interface RoleCardProps {
   ownRole: OwnRoleReveal | null;
+  butlerMasterName?: string;
 }
 
 /**
@@ -13,7 +14,7 @@ interface RoleCardProps {
  * own current `alignment` (via ColorBadge, the only alignment->color
  * mapper), not derived from the role's default team.
  */
-export function RoleCard({ ownRole }: RoleCardProps) {
+export function RoleCard({ ownRole, butlerMasterName }: RoleCardProps) {
   if (!ownRole) {
     return (
       <Card>
@@ -24,7 +25,7 @@ export function RoleCard({ ownRole }: RoleCardProps) {
 
   return (
     <Card className="flex flex-col items-center gap-3 text-center">
-      <RoleIcon roleName={ownRole.roleName} size={160} className="border-2 shadow-lg" />
+      <RoleIcon roleName={ownRole.roleName} iconUrl={ownRole.iconUrl} size={160} className="border-2 shadow-lg" />
       <div>
         <p className="text-xs uppercase tracking-wide text-ink/65">{ownRole.team}</p>
         <h2 className="text-2xl font-semibold text-ink">{ownRole.roleName}</h2>
@@ -33,11 +34,16 @@ export function RoleCard({ ownRole }: RoleCardProps) {
       <div className="w-full text-left">
         <p className="text-xs font-semibold uppercase tracking-wide text-ink/65">Ability</p>
         <p className="text-sm text-ink">{ownRole.abilityText}</p>
+        {butlerMasterName ? (
+          <p className="mt-1 text-sm font-medium text-ink">Your master is {butlerMasterName}.</p>
+        ) : null}
       </div>
-      <div className="w-full text-left">
-        <p className="text-xs font-semibold uppercase tracking-wide text-ink/65">FAQ</p>
-        <p className="text-sm text-ink">{ownRole.faqText}</p>
-      </div>
+      {ownRole.faqText ? (
+        <div className="w-full text-left">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink/65">FAQ</p>
+          <p className="text-sm text-ink">{ownRole.faqText}</p>
+        </div>
+      ) : null}
     </Card>
   );
 }

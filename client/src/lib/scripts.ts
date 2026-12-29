@@ -45,6 +45,14 @@ export function updateScript(
   });
 }
 
+/** Saves an uploaded script file; `skipped` names the characters it couldn't use. */
+export function importScript(
+  script: unknown,
+  fallbackName: string,
+): Promise<{ script: Script; ownerToken: string; skipped: string[] }> {
+  return request('/scripts/import', { method: 'POST', body: JSON.stringify({ script, fallbackName }) });
+}
+
 // ---------------------------------------------------------------------------
 // "My scripts" - a local index of scripts this browser saved or opened.
 // The scripts themselves live server-side; this only records which codes to
