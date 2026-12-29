@@ -7,7 +7,7 @@ A host-facing tool for running Blood on the Clocktower games. Supplementary, not
 ## Non-goals (explicitly out of scope for now)
 
 - No automated night-action resolution (host decides everything, app just reminds/tracks)
-- No voting/nomination automation
+- No nomination automation: the host opens and closes every vote, and executions stay in the host's hands (see feature 10)
 - No multiple simultaneous scripts in v1 (ship with Trouble Brewing only, design data model to allow more later)
 - No accounts/auth - game-scoped session tokens only
 - No PDF generation - print view uses browser print (`@media print` CSS)
@@ -120,6 +120,14 @@ Official Blood on the Clocktower ability text, almanac entries, and reminder tok
   - Below the ring: night-order checklist for the script, pre-filtered to roles in this game (first night + other night versions).
   - Blank note-separator lines below that for freeform notes (host writes on paper during play).
 - Pre-filled with actual seat/role/name data from the game - not a blank template. This is the main value-add over a printed blank sheet.
+
+### 10. Voting
+- Day only. Host records the nominee (and optionally the nominator) and opens the vote; one vote open at a time.
+- Players raise/lower their own hand. All hands and the tally are public, live. The host can move anyone's hand.
+- Dead players have one vote for the rest of the game. It is spent when the vote closes with their hand up, not when raised. Host can give it back; coming back to life also restores it.
+- Butler: host records their master each night. While alive they can only raise their hand if the master's is up, and theirs drops if the master's does. No master recorded means no restriction. Only the host and the Butler see who the master is.
+- Threshold is half the living players, rounded up. Highest passing vote is on the block; a tie means nobody is.
+- "Already nominated today" is shown as a note, never enforced, since some characters bend it.
 
 ## Suggested stack
 

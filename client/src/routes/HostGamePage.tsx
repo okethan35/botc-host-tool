@@ -12,6 +12,7 @@ import type {
   SeatingWarningPayload,
   SessionInvalidPayload,
   SessionResumedPayload,
+  VotingUpdatePayload,
 } from 'shared';
 import { useSocket } from '../hooks/useSocket';
 import { useHostStore } from '../hooks/useGameState';
@@ -28,24 +29,27 @@ import { SeatOrderEditor } from '../components/grimoire/SeatOrderEditor';
 import { SeatingConstraintWarning } from '../components/grimoire/SeatingConstraintWarning';
 import { NightOrderChecklist } from '../components/grimoire/NightOrderChecklist';
 import { SetupChoiceModal } from '../components/grimoire/SetupChoiceModal';
+import { HostVotingPanel } from '../components/voting/HostVotingPanel';
 import { Button } from '../components/shared/Button';
+import { ErrorBanner } from '../components/shared/ErrorBanner';
 import { Modal } from '../components/shared/Modal';
 import { RoleIcon } from '../components/shared/RoleIcon';
 import { playPageTurn } from '../lib/sound';
 import { pdfDownloadUrl } from '../lib/api';
 
-type Tab = 'roster' | 'ring' | 'seating' | 'nightOrder';
+type Tab = 'roster' | 'ring' | 'seating' | 'nightOrder' | 'voting';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'roster', label: 'Roster' },
   { id: 'ring', label: 'Ring' },
   { id: 'seating', label: 'Seating' },
   { id: 'nightOrder', label: 'Night Order' },
+  { id: 'voting', label: 'Voting' },
 ];
 
 export function HostGamePage() {
   const { gameId } = useParams<{ gameId: string }>();
   const navigate = useNavigate();
-  const { session, clear } = useSessionStorage(gameId ?? '');
+  const { session, clear } = useSessionStorage(gameId ?? '', 'host');
   const socket = useSocket();
   const store = useHostStore();
   const [tab, setTab] = useState<Tab>('roster');
@@ -54,7 +58,7 @@ export function HostGamePage() {
 
   useEffect(() => {
     if (!gameId) return;
-    if (!session || session.role !== 'host') {
+    if (!session) {
       navigate('/');
       return;
     }
@@ -69,7 +73,7 @@ export function HostGamePage() {
     }
     function onResumed(payload: SessionResumedPayload) {
       if (payload.role !== 'host') return;
-      store.setResumed(payload.game, payload.players, payload.roles);
+      store.setResumed(payload.game, payload.players, payload.roles, payload.nominations);
     }
     function onInvalid(payload: SessionInvalidPayload) {
       store.setInvalid(payload.reason);
@@ -97,6 +101,9 @@ export function HostGamePage() {
     function onConversionReady(payload: PlayerConversionReadyPayload) {
       store.setClaimUrl(payload.playerId, payload.claimUrl);
     }
+    function onVotingUpdate(payload: VotingUpdatePayload) {
+      store.setNominations(payload.nominations);
+    }
     function onError(payload: ErrorPayload) {
       store.setError(payload.message);
     }
@@ -112,6 +119,7 @@ export function HostGamePage() {
     socket.on(SOCKET_EVENTS.NIGHT_ORDER_LIST, onNightOrderList);
     socket.on(SOCKET_EVENTS.NIGHT_ORDER_ITEM_UPDATED, onNightOrderItemUpdated);
     socket.on(SOCKET_EVENTS.PLAYER_CONVERSION_READY, onConversionReady);
+    socket.on(SOCKET_EVENTS.VOTING_UPDATE, onVotingUpdate);
     socket.on(SOCKET_EVENTS.ERROR, onError);
 
     if (socket.connected) onConnect();
@@ -128,20 +136,26 @@ export function HostGamePage() {
       socket.off(SOCKET_EVENTS.NIGHT_ORDER_LIST, onNightOrderList);
       socket.off(SOCKET_EVENTS.NIGHT_ORDER_ITEM_UPDATED, onNightOrderItemUpdated);
       socket.off(SOCKET_EVENTS.PLAYER_CONVERSION_READY, onConversionReady);
+      socket.off(SOCKET_EVENTS.VOTING_UPDATE, onVotingUpdate);
       socket.off(SOCKET_EVENTS.ERROR, onError);
+      // The store outlives this page; don't leak this game into the next one.
+      store.reset();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameId, session?.role]);
 
   useEffect(() => {
-    if (tab === 'nightOrder' && socket.connected) {
+    // Waits for `authed`, not just a connection, and refetches when roles or
+    // seats change underneath the open tab.
+    if (tab === 'nightOrder' && store.authed) {
       socket.emit(SOCKET_EVENTS.NIGHT_ORDER_GET, {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, socket.connected]);
+  }, [tab, store.authed, store.players]);
 
   if (!gameId) return null;
 
+  const voteOpen = store.nominations.some((n) => n.status === 'open');
   const selectedPlayer = store.players.find((p) => p.id === selectedId) ?? null;
 
   return (
@@ -165,7 +179,7 @@ export function HostGamePage() {
         </div>
         <div className="flex items-center gap-3">
           {store.game ? <PhaseIndicator phase={store.game.phase} nightNumber={store.game.nightNumber} /> : null}
-          {gameId && session?.role === 'host' ? (
+          {session ? (
             <Button
               variant="secondary"
               onClick={() => window.open(pdfDownloadUrl(gameId, session.hostToken), '_blank')}
@@ -180,26 +194,31 @@ export function HostGamePage() {
         <PhaseControls
           phase={store.game.phase}
           nightNumber={store.game.nightNumber}
-          onChange={(phase) => socket.emit(SOCKET_EVENTS.PHASE_CHANGE, { phase })}
+          onChange={(phase) => {
+            store.setError(null);
+            socket.emit(SOCKET_EVENTS.PHASE_CHANGE, { phase });
+          }}
         />
       ) : null}
 
       <SeatingConstraintWarning warnings={store.seatingWarnings} />
-      {store.errorMessage ? <p className="text-sm text-evil">{store.errorMessage}</p> : null}
+      <ErrorBanner message={store.errorMessage} onDismiss={() => store.setError(null)} />
 
-      <nav className="flex gap-2 border-b border-ink/30">
+      <nav className="flex gap-1 overflow-x-auto border-b border-ink/30 sm:gap-2">
         {TABS.map((t) => (
           <button
             key={t.id}
             onClick={() => {
               if (tab !== t.id) playPageTurn();
+              store.setError(null);
               setTab(t.id);
             }}
-            className={`px-3 py-2 text-sm font-medium ${
+            className={`shrink-0 whitespace-nowrap px-3 py-2 text-sm font-medium ${
               tab === t.id ? 'border-b-2 border-neutral text-neutral' : 'text-ink/70 hover:text-ink'
             }`}
           >
             {t.label}
+            {t.id === 'voting' && voteOpen ? <span className="ml-1 text-evil">●</span> : null}
           </button>
         ))}
       </nav>
@@ -227,7 +246,7 @@ export function HostGamePage() {
                 dimmed={!player.alive}
                 onClick={() => setSelectedId(player.id)}
                 badge={<ColorBadge alignment={player.alignment} />}
-                icon={role ? <RoleIcon roleName={role.name} size={28} /> : null}
+                icon={role ? <RoleIcon roleName={role.name} iconUrl={role.iconUrl} size={28} /> : null}
               />
             );
           }}
@@ -250,8 +269,24 @@ export function HostGamePage() {
         />
       )}
 
+      {tab === 'voting' && store.game && (
+        <HostVotingPanel
+          game={store.game}
+          players={store.players}
+          nominations={store.nominations}
+          onOpen={(nominatorId, nomineeId) => socket.emit(SOCKET_EVENTS.NOMINATION_OPEN, { nominatorId, nomineeId })}
+          onClose={(nominationId) => socket.emit(SOCKET_EVENTS.NOMINATION_CLOSE, { nominationId })}
+          onCancel={(nominationId) => socket.emit(SOCKET_EVENTS.NOMINATION_CANCEL, { nominationId })}
+          onVote={(nominationId, playerId, raised) =>
+            socket.emit(SOCKET_EVENTS.VOTE_SET, { nominationId, playerId, raised })
+          }
+          onSetGhostVote={(playerId, used) => socket.emit(SOCKET_EVENTS.PLAYER_SET_GHOST_VOTE, { playerId, used })}
+        />
+      )}
+
       <PlayerEditModal
         player={selectedPlayer}
+        players={store.players}
         roles={store.roles}
         claimUrl={selectedPlayer ? store.claimUrlByPlayerId[selectedPlayer.id] : undefined}
         onClose={() => setSelectedId(null)}
@@ -259,6 +294,10 @@ export function HostGamePage() {
         onSetAlive={(playerId, alive) => socket.emit(SOCKET_EVENTS.PLAYER_SET_ALIVE, { playerId, alive })}
         onSetAlignment={(playerId, alignment) => socket.emit(SOCKET_EVENTS.PLAYER_SET_ALIGNMENT, { playerId, alignment })}
         onSetRole={(playerId, roleId) => socket.emit(SOCKET_EVENTS.PLAYER_SET_ROLE, { playerId, roleId })}
+        onSetGhostVote={(playerId, used) => socket.emit(SOCKET_EVENTS.PLAYER_SET_GHOST_VOTE, { playerId, used })}
+        onSetButlerMaster={(playerId, masterId) =>
+          socket.emit(SOCKET_EVENTS.PLAYER_SET_BUTLER_MASTER, { playerId, masterId })
+        }
         onRemove={(playerId) => {
           socket.emit(SOCKET_EVENTS.PLAYER_REMOVE, { playerId });
           setSelectedId(null);
@@ -277,13 +316,13 @@ export function HostGamePage() {
       <button
         type="button"
         onClick={() => setCodeModalOpen(true)}
-        className="text-center text-xs text-ink/70 hover:text-ink/70"
+        className="text-center text-xs text-ink/70 hover:text-ink"
       >
         Join code: <span className="font-mono">{store.game?.code}</span> - share this with players.
       </button>
 
       <Modal open={codeModalOpen} onClose={() => setCodeModalOpen(false)} title="Game code" opaque>
-        <p className="text-center font-mono text-6xl font-bold tracking-[0.3em] text-ink">{store.game?.code}</p>
+        <p className="text-center font-mono text-5xl font-bold tracking-[0.2em] sm:text-6xl sm:tracking-[0.3em] text-ink">{store.game?.code}</p>
       </Modal>
     </div>
   );

@@ -8,11 +8,15 @@ export interface Player {
   hasDevice: boolean;
   seatPosition: number;
   roleId: string | null;
-  /** Set only when roleId is the Drunk - the Townsfolk role this player has been
-   * secretly told they are. Never sent to the player themselves, host-only. */
+  /** Set only for roles that think they are something else (Drunk, Marionette,
+   * Lunatic) - the role this player has been secretly told they are. Never sent to the player themselves, host-only. */
   believedRoleId: string | null;
   alignment: Alignment | null;
   alive: boolean;
+  /** True once a dead player has spent their one remaining vote. */
+  ghostVoteUsed: boolean;
+  /** Butler only: the player they must follow when voting. Host-only. */
+  butlerMasterId: string | null;
   hostNotes: string;
   isHost: boolean;
 }
@@ -24,6 +28,7 @@ export interface PublicPlayer {
   hasDevice: boolean;
   seatPosition: number;
   alive: boolean;
+  ghostVoteUsed: boolean;
   isHost: boolean;
 }
 
@@ -34,8 +39,11 @@ export interface OwnRoleReveal {
   team: string;
   abilityText: string;
   faqText: string;
+  iconUrl: string | null;
   /** The player's own current alignment - independent of role's default team (e.g. Recluse). */
   alignment: Alignment;
+  /** Butler only: whose vote they have to follow, once the host records it. */
+  butlerMasterId: string | null;
 }
 
 /** Neighbor lookup result for a given seat, used by grimoire + night-order checklist. */

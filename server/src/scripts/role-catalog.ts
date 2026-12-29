@@ -1152,7 +1152,7 @@ export const ROLE_CATALOG: RoleSeedData[] = [
     setupEffect: null,
   },
   {
-    name: "Boomdaddy",
+    name: "Boomdandy",
     team: "minion",
     abilityText: "If you are executed all but 3 players die. After a 10 to 1 countdown, the player with the most players pointing at them dies.",
     faqText: "If you are executed the game goes directly into the last day. After a 10 second countdown, the player with the most people pointing at them instantly dies.",

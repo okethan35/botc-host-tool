@@ -14,9 +14,10 @@ export function NightOrderChecklist({ nightNumber, items, onToggle }: NightOrder
 
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold text-ink/80">Night {nightNumber} order</h3>
+      <h3 className="text-sm font-semibold text-ink/80">{nightNumber === 0 ? 'Night 1 order (preview)' : `Night ${nightNumber} order`}
+      </h3>
       <ul className="flex flex-col gap-2">
-        {items.map((item) => (
+        {items.map((item, index) => (
           <li
             key={item.roleId}
             className={`flex items-start gap-3 rounded-lg border px-3 py-2 ${
@@ -31,10 +32,11 @@ export function NightOrderChecklist({ nightNumber, items, onToggle }: NightOrder
             />
             <div className="flex flex-col">
               <span className="font-medium text-ink">
-                {item.order}. {item.roleName}
+                {index + 1}. {item.roleName}
                 {item.playerDisplayName ? (
                   <span className="ml-2 text-xs text-ink/70">
                     seat {item.seatPosition !== null ? item.seatPosition + 1 : '?'} - {item.playerDisplayName}
+                    {item.actualRoleName ? ` (actually the ${item.actualRoleName})` : ''}
                   </span>
                 ) : null}
               </span>
@@ -43,7 +45,7 @@ export function NightOrderChecklist({ nightNumber, items, onToggle }: NightOrder
                   Neighbors: {item.neighborLeft ?? '-'} / {item.neighborRight ?? '-'}
                 </span>
               )}
-              <span className="mt-1 text-sm text-ink/80">{item.reminderText}</span>
+              <span className="mt-1 whitespace-pre-line text-sm text-ink/80">{item.reminderText}</span>
             </div>
           </li>
         ))}

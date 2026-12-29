@@ -24,7 +24,13 @@ export async function requireHostToken(
     return;
   }
 
-  const state = await loadGameState(gameId);
+  let state: RuntimeState | null;
+  try {
+    state = await loadGameState(gameId);
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message });
+    return;
+  }
   if (!state || token !== state.game.hostToken) {
     res.status(403).json({ error: 'Invalid host token.' });
     return;

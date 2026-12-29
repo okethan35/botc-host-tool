@@ -180,7 +180,7 @@ export function SeatOrderEditor({ players, roles, onReorder }: SeatOrderEditorPr
     .filter((p): p is Player => p !== null);
 
   return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_auto]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-2">
       <div>
         <p className="mb-2 text-xs text-ink/65">Drag the handle, or use the arrows, to reorder seats.</p>
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -196,7 +196,7 @@ export function SeatOrderEditor({ players, roles, onReorder }: SeatOrderEditorPr
                     id={id}
                     index={index}
                     displayName={player.displayName}
-                    roleName={role?.name}
+                    role={role}
                     isFirst={index === 0}
                     isLast={index === effectiveOrder.length - 1}
                     onMoveUp={() => moveBy(id, -1)}
@@ -214,7 +214,7 @@ export function SeatOrderEditor({ players, roles, onReorder }: SeatOrderEditorPr
       </div>
 
       {previewPlayers.length > 0 ? (
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex min-w-0 flex-col items-center gap-2">
           <p className="text-xs text-ink/65">Live preview</p>
           <RingLayout
             players={previewPlayers}
@@ -232,7 +232,7 @@ function SeatRow({
   id,
   index,
   displayName,
-  roleName,
+  role,
   isFirst,
   isLast,
   onMoveUp,
@@ -242,7 +242,7 @@ function SeatRow({
   id: string;
   index: number;
   displayName: string;
-  roleName?: string;
+  role?: Role;
   isFirst: boolean;
   isLast: boolean;
   onMoveUp: () => void;
@@ -273,10 +273,10 @@ function SeatRow({
         ⠿
       </button>
       <span className="w-6 shrink-0 text-center text-xs text-ink/65">#{index + 1}</span>
-      {roleName ? <RoleIcon roleName={roleName} size={26} /> : null}
+      {role ? <RoleIcon roleName={role.name} iconUrl={role.iconUrl} size={26} /> : null}
       <div className="flex flex-1 flex-col">
         <span className="font-medium text-ink">{displayName}</span>
-        {roleName ? <span className="text-xs text-ink/70">{roleName}</span> : null}
+        {role ? <span className="text-xs text-ink/70">{role.name}</span> : null}
       </div>
       <div className="flex flex-col">
         <button

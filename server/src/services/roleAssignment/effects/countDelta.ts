@@ -22,8 +22,11 @@ export function applyChosenCountDelta(
   effect: CountDeltaEffect,
   delta: number,
 ): TeamComposition {
+  const { targetTeam, offsetTeam } = effect.params;
+  // "-1 Outsider" with no Outsiders to remove just does nothing.
+  const applied = Math.min(composition[offsetTeam], Math.max(-composition[targetTeam], delta));
   const next = { ...composition };
-  next[effect.params.targetTeam] += delta;
-  next[effect.params.offsetTeam] -= delta;
+  next[targetTeam] += applied;
+  next[offsetTeam] -= applied;
   return next;
 }

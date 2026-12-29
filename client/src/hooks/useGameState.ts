@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Game, NightOrderItem, PendingSetupChoice, Player, Role, SeatingWarningItem } from 'shared';
+import type { Game, NightOrderItem, Nomination, PendingSetupChoice, Player, Role, SeatingWarningItem } from 'shared';
 
 interface NightOrderState {
   nightNumber: number;
@@ -8,6 +8,8 @@ interface NightOrderState {
 
 interface HostState {
   connected: boolean;
+  /** True from the server accepting our session until the connection drops. */
+  authed: boolean;
   invalid: boolean;
   invalidReason: string | null;
   game: Game | null;
@@ -16,12 +18,14 @@ interface HostState {
   pendingSetupChoices: PendingSetupChoice[];
   seatingWarnings: SeatingWarningItem[];
   nightOrder: NightOrderState | null;
+  nominations: Nomination[];
   errorMessage: string | null;
   claimUrlByPlayerId: Record<string, string>;
 
   setConnected: (connected: boolean) => void;
   setInvalid: (reason: string) => void;
-  setResumed: (game: Game, players: Player[], roles: Role[]) => void;
+  setResumed: (game: Game, players: Player[], roles: Role[], nominations: Nomination[]) => void;
+  setNominations: (nominations: Nomination[]) => void;
   setPlayers: (players: Player[]) => void;
   setPendingSetupChoices: (pending: PendingSetupChoice[]) => void;
   clearPendingChoice: (roleId: string) => void;
@@ -36,6 +40,7 @@ interface HostState {
 
 const initial = {
   connected: false,
+  authed: false,
   invalid: false,
   invalidReason: null as string | null,
   game: null as Game | null,
@@ -44,15 +49,18 @@ const initial = {
   pendingSetupChoices: [] as PendingSetupChoice[],
   seatingWarnings: [] as SeatingWarningItem[],
   nightOrder: null as NightOrderState | null,
+  nominations: [] as Nomination[],
   errorMessage: null as string | null,
   claimUrlByPlayerId: {} as Record<string, string>,
 };
 
 export const useHostStore = create<HostState>((set) => ({
   ...initial,
-  setConnected: (connected) => set({ connected }),
+  setConnected: (connected) => set(connected ? { connected } : { connected, authed: false }),
   setInvalid: (invalidReason) => set({ invalid: true, invalidReason }),
-  setResumed: (game, players, roles) => set({ game, players, roles, invalid: false, invalidReason: null }),
+  setResumed: (game, players, roles, nominations) =>
+    set({ game, players, roles, nominations, authed: true, invalid: false, invalidReason: null }),
+  setNominations: (nominations) => set({ nominations }),
   setPlayers: (players) => set({ players }),
   setPendingSetupChoices: (pendingSetupChoices) => set({ pendingSetupChoices }),
   clearPendingChoice: (roleId) =>

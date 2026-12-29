@@ -120,7 +120,8 @@ export const ROLE_ICON_FILENAMES: Record<string, string> = {
   Wraith: 'wraith',
   Summoner: 'summoner',
   "Evil Twin": 'eviltwin',
-  Boomdaddy: 'boomdaddy',
+  // Icon file predates the spelling fix.
+  Boomdandy: 'boomdaddy',
   Goblin: 'goblin',
   Mastermind: 'mastermind',
   "Scarlet Woman": 'scarletwoman',

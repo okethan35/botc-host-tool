@@ -69,7 +69,7 @@ export function RoleHoverCard({ hovered }: RoleHoverCardProps) {
       className="pointer-events-none fixed z-50 rounded-xl border border-gold/50 bg-paper-panel p-3 shadow-xl"
     >
       <div className="flex items-center gap-2">
-        <RoleIcon roleName={role.name} size={36} />
+        <RoleIcon roleName={role.name} iconUrl={role.iconUrl} size={36} />
         <div className="min-w-0">
           <p className="truncate font-semibold text-ink">{role.name}</p>
           <p className="text-[11px] uppercase tracking-wide text-ink/60">

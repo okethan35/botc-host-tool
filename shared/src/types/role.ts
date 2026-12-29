@@ -60,6 +60,8 @@ export interface Role {
   otherNightOrder: number | null;
   reminderText: string;
   setupEffect: SetupEffect | null;
+  /** Remote icon from an uploaded script; null for catalog roles. */
+  iconUrl: string | null;
 }
 
 export interface Script {
@@ -70,6 +72,8 @@ export interface Script {
   /** Shareable code for host-saved scripts; null for presets. */
   code: string | null;
   roleIds: string[];
+  /** Homebrew roles on this script, which the global catalog does not list. */
+  customRoles: Role[];
 }
 
 /** Per-team role counts plus the player range a script can actually fill. */

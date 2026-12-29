@@ -1,24 +1,25 @@
 import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { SOCKET_EVENTS } from 'shared';
-import type { BoardUpdatePayload, ErrorPayload, OwnRoleReveal, PhaseChangedPayload, SessionInvalidPayload, SessionResumedPayload } from 'shared';
+import type { BoardUpdatePayload, ErrorPayload, OwnRoleReveal, PhaseChangedPayload, SessionInvalidPayload, SessionResumedPayload, VotingUpdatePayload } from 'shared';
 import { useSocket } from '../hooks/useSocket';
 import { usePlayerStore } from '../hooks/usePlayerState';
 import { useSessionStorage } from '../hooks/useSessionStorage';
 import { ConnectionStatus } from '../components/shared/ConnectionStatus';
+import { ErrorBanner } from '../components/shared/ErrorBanner';
 import { PlayerView } from '../components/player/PlayerView';
 
 export function PlayPage() {
   const { gameId } = useParams<{ gameId: string }>();
   const navigate = useNavigate();
-  const { session, clear } = useSessionStorage(gameId ?? '');
+  const { session, clear } = useSessionStorage(gameId ?? '', 'player');
   const socket = useSocket();
   const store = usePlayerStore();
 
   useEffect(() => {
     if (!gameId) return;
-    if (!session || session.role !== 'player') {
-      navigate(`/join/${gameId}`);
+    if (!session) {
+      navigate('/join', { replace: true });
       return;
     }
     const playerSession = session;
@@ -37,12 +38,12 @@ export function PlayPage() {
     }
     function onResumed(payload: SessionResumedPayload) {
       if (payload.role !== 'player') return;
-      store.setResumed(payload.game, payload.players, payload.self, payload.ownRole);
+      store.setResumed(payload.game, payload.players, payload.self, payload.ownRole, payload.nominations);
     }
     function onInvalid(payload: SessionInvalidPayload) {
       store.setInvalid(payload.reason);
       clear();
-      navigate(`/join/${gameId}`);
+      navigate('/join', { replace: true, state: { notice: payload.reason } });
     }
     function onBoardUpdate(payload: BoardUpdatePayload) {
       store.setBoard(payload.game, payload.players);
@@ -50,8 +51,11 @@ export function PlayPage() {
     function onPhaseChanged(payload: PhaseChangedPayload) {
       store.setPhase(payload.game.phase, payload.game.nightNumber);
     }
-    function onRoleAssigned(payload: OwnRoleReveal) {
+    function onRoleAssigned(payload: OwnRoleReveal | null) {
       store.setOwnRole(payload);
+    }
+    function onVotingUpdate(payload: VotingUpdatePayload) {
+      store.setNominations(payload.nominations);
     }
     function onError(payload: ErrorPayload) {
       store.setError(payload.message);
@@ -64,6 +68,7 @@ export function PlayPage() {
     socket.on(SOCKET_EVENTS.BOARD_UPDATE, onBoardUpdate);
     socket.on(SOCKET_EVENTS.PHASE_CHANGED, onPhaseChanged);
     socket.on(SOCKET_EVENTS.PLAYER_ROLE_ASSIGNED, onRoleAssigned);
+    socket.on(SOCKET_EVENTS.VOTING_UPDATE, onVotingUpdate);
     socket.on(SOCKET_EVENTS.ERROR, onError);
 
     if (socket.connected) onConnect();
@@ -76,7 +81,10 @@ export function PlayPage() {
       socket.off(SOCKET_EVENTS.BOARD_UPDATE, onBoardUpdate);
       socket.off(SOCKET_EVENTS.PHASE_CHANGED, onPhaseChanged);
       socket.off(SOCKET_EVENTS.PLAYER_ROLE_ASSIGNED, onRoleAssigned);
+      socket.off(SOCKET_EVENTS.VOTING_UPDATE, onVotingUpdate);
       socket.off(SOCKET_EVENTS.ERROR, onError);
+      // The store outlives this page; don't show this game's role in the next one.
+      store.reset();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameId, session?.role]);
@@ -88,12 +96,24 @@ export function PlayPage() {
       <div className="flex justify-center pt-3">
         <ConnectionStatus connected={store.connected} />
       </div>
-      {store.game ? (
-        <PlayerView game={store.game} players={store.players} ownRole={store.ownRole} />
+      <div className="mx-auto w-full max-w-md px-4 empty:hidden">
+        <ErrorBanner message={store.errorMessage} onDismiss={() => store.setError(null)} />
+      </div>
+      {store.game && store.self ? (
+        <PlayerView
+          game={store.game}
+          players={store.players}
+          selfId={store.self.id}
+          ownRole={store.ownRole}
+          nominations={store.nominations}
+          onVote={(nominationId, raised) => {
+            store.setError(null);
+            socket.emit(SOCKET_EVENTS.VOTE_SET, { nominationId, raised });
+          }}
+        />
       ) : (
         <p className="p-8 text-center text-ink/70">Connecting…</p>
       )}
-      {store.errorMessage ? <p className="text-center text-sm text-evil">{store.errorMessage}</p> : null}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { polarToCartesian } from 'shared';
 
@@ -15,6 +16,8 @@ interface RingLayoutProps<T extends RingSeat> {
 }
 
 const MIN_RADIUS = 150;
+/** Shrink to fit narrow screens, but stop while names are still legible and scroll instead. */
+const MIN_SCALE = 0.75;
 
 /**
  * Pure/presentational ring layout: positions seats in a circle via
@@ -42,9 +45,26 @@ export function RingLayout<T extends RingSeat>({
   renderSeat,
   seatFootprint = 108,
 }: RingLayoutProps<T>) {
-  const radius = totalSeats > 0 ? Math.max(MIN_RADIUS, (totalSeats * seatFootprint) / (2 * Math.PI)) : MIN_RADIUS;
+  const radius =
+    totalSeats > 0
+      ? Math.max(MIN_RADIUS, (totalSeats * seatFootprint) / (2 * Math.PI))
+      : MIN_RADIUS;
   const size = radius * 2 + seatFootprint + 40;
   const center = size / 2;
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [available, setAvailable] = useState(Infinity);
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const measure = () => setAvailable(container.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+  const scale = Math.min(1, Math.max(MIN_SCALE, available / size));
+
   // Sorted by a stable key (id), NOT seatPosition: visual position comes
   // entirely from the `transform` below, so DOM order doesn't need to match
   // seat order. If it did, React would physically move nodes in the DOM
@@ -56,24 +76,39 @@ export function RingLayout<T extends RingSeat>({
   const seated = [...players].sort((a, b) => a.id.localeCompare(b.id));
 
   return (
-    <div className="mx-auto overflow-x-auto">
-      <div className="relative mx-auto" style={{ width: size, height: size }}>
+    <div ref={containerRef} className="w-full overflow-x-auto">
+      <div
+        className="mx-auto overflow-hidden"
+        style={{ width: size * scale, height: size * scale }}
+      >
         <div
-          className="absolute rounded-full border-2 border-dashed border-gold/50"
-          style={{ left: center - radius, top: center - radius, width: radius * 2, height: radius * 2 }}
-        />
-        {seated.map((player, index) => {
-          const { x, y } = polarToCartesian(player.seatPosition, totalSeats, radius);
-          return (
-            <div
-              key={player.id}
-              className="absolute transition-transform duration-300 ease-in-out"
-              style={{ transform: `translate(${center + x}px, ${center + y}px) translate(-50%, -50%)` }}
-            >
-              {renderSeat(player, index)}
-            </div>
-          );
-        })}
+          className="relative origin-top-left"
+          style={{ width: size, height: size, transform: `scale(${scale})` }}
+        >
+          <div
+            className="absolute rounded-full border-2 border-dashed border-gold/50"
+            style={{
+              left: center - radius,
+              top: center - radius,
+              width: radius * 2,
+              height: radius * 2,
+            }}
+          />
+          {seated.map((player, index) => {
+            const { x, y } = polarToCartesian(player.seatPosition, totalSeats, radius);
+            return (
+              <div
+                key={player.id}
+                className="absolute transition-transform duration-300 ease-in-out"
+                style={{
+                  transform: `translate(${center + x}px, ${center + y}px) translate(-50%, -50%)`,
+                }}
+              >
+                {renderSeat(player, index)}
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

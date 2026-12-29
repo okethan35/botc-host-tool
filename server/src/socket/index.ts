@@ -7,6 +7,7 @@ import { registerSeatsHandlers } from './handlers/seats';
 import { registerRolesHandlers } from './handlers/roles';
 import { registerPhaseHandlers } from './handlers/phase';
 import { registerNightOrderHandlers } from './handlers/nightOrder';
+import { registerVotingHandlers } from './handlers/voting';
 import { setIO } from './ioInstance';
 
 export function createSocketServer(httpServer: HttpServer, clientOrigin: string): TypedServer {
@@ -21,6 +22,7 @@ export function createSocketServer(httpServer: HttpServer, clientOrigin: string)
     registerRolesHandlers(io, socket);
     registerPhaseHandlers(io, socket);
     registerNightOrderHandlers(io, socket);
+    registerVotingHandlers(io, socket);
   });
 
   setIO(io);

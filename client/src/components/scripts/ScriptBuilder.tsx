@@ -94,7 +94,7 @@ export function ScriptBuilder({ roles, selectedIds, onToggle, onBulk, readOnly =
                           : 'border-ink/25 bg-paper/60 text-ink/75 hover:border-ink/50 hover:text-ink'
                       }`}
                     >
-                      <RoleIcon roleName={role.name} size={22} />
+                      <RoleIcon roleName={role.name} iconUrl={role.iconUrl} size={22} />
                       <span className="font-medium">{role.name}</span>
                     </button>
                   </li>

@@ -4,7 +4,7 @@ A host-facing companion app for running [Blood on the Clocktower](https://bloodo
 
 This is a supplement to in-person storytelling, not a replacement for it. The host still runs the table - the app just remembers things so you don't have to.
 
-> **Status:** v1, single script (Trouble Brewing). Role ability/FAQ/reminder text ships as clearly-marked placeholders - see [Content & IP note](#content--ip-note) below.
+> **Status:** v1. Ships with Trouble Brewing, Bad Moon Rising, and Sects & Violets, plus custom scripts. Role ability/FAQ/reminder text ships as clearly-marked placeholders - see [Content & IP note](#content--ip-note) below.
 
 ---
 
@@ -14,6 +14,8 @@ This is a supplement to in-person storytelling, not a replacement for it. The ho
 - **Role assignment** - server-side, round-based draw (Trouble Brewing for v1) that correctly sequences roles whose setup effects change team composition (e.g. Baron) before the rest of the pool is drawn, with host confirmation where a role's effect is host-choosable. Roles are never sent to a client until that player's own reveal.
 - **Host grimoire** - full roster with color-coded alignment, alive/dead state, and seat position; tap any player to edit notes, reassign a role, or flip alignment. A ring/circle layout mirrors physical seating and is computed for any table size.
 - **Seating management** - drag-to-reorder seat list with auto-computed neighbors, which feed both the night-order checklist and any seating-dependent role warnings.
+- **Voting** - during the day the host opens a nomination and players raise or lower their hand from their phones, with every hand, the running tally, and the majority needed visible to the whole table. Dead players get one vote for the rest of the game, which the host can give back. A living Butler can only vote while their recorded master is voting. The host can move any hand, e.g. for phantom players. Past votes are kept by day.
+- **Custom scripts** - build a script from the full role catalog, or upload a script `.json` from the official script tool or a community site, homebrew characters included. Travellers, Fabled and Loric are left out and listed after the upload.
 - **Phase control** - toggle lobby → night → day, broadcast live to every connected player.
 - **Night-order checklist** - auto-filtered to the roles actually in play, sorted correctly for first night vs. later nights, with a tap-to-check host workflow that resets each night.
 - **Player notes** - private, host-only freeform notes per player.
@@ -47,6 +49,7 @@ docker compose up -d        # starts local Postgres
 npm run prisma:migrate      # applies the schema
 npm run prisma:seed         # seeds Trouble Brewing role data (placeholder text)
 
+npm test                    # unit tests for voting and script upload
 npm run dev                 # runs client (Vite) + server (Express/Socket.io) together
 ```
 

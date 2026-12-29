@@ -2,6 +2,7 @@ import type { Alignment, Team } from './types/role';
 import type { GamePhase, PublicGame } from './types/game';
 import type { OwnRoleReveal, Player, PublicPlayer } from './types/player';
 import type { NightOrderItem } from './types/nightOrder';
+import type { Nomination } from './types/voting';
 
 /**
  * Socket.io event name constants. Single namespace; sockets join room
@@ -22,6 +23,8 @@ export const SOCKET_EVENTS = {
   PLAYER_SET_ALIVE: 'player:setAlive',
   PLAYER_SET_ALIGNMENT: 'player:setAlignment',
   PLAYER_SET_ROLE: 'player:setRole',
+  PLAYER_SET_GHOST_VOTE: 'player:setGhostVote',
+  PLAYER_SET_BUTLER_MASTER: 'player:setButlerMaster',
   PLAYER_CONVERT_TO_REAL: 'player:convertToReal',
   PLAYER_CONVERSION_READY: 'player:conversionReady',
   PLAYER_ROLE_ASSIGNED: 'player:roleAssigned',
@@ -49,6 +52,13 @@ export const SOCKET_EVENTS = {
   NIGHT_ORDER_CHECK: 'nightOrder:check',
   NIGHT_ORDER_ITEM_UPDATED: 'nightOrder:itemUpdated',
 
+  // Voting
+  NOMINATION_OPEN: 'nomination:open',
+  NOMINATION_CLOSE: 'nomination:close',
+  NOMINATION_CANCEL: 'nomination:cancel',
+  VOTE_SET: 'vote:set',
+  VOTING_UPDATE: 'voting:update',
+
   // Generic
   ERROR: 'error',
 } as const;
@@ -66,6 +76,7 @@ export interface SessionResumedHostPayload {
   game: import('./types/game').Game;
   players: Player[];
   roles: import('./types/role').Role[];
+  nominations: Nomination[];
 }
 
 export interface SessionResumedPlayerPayload {
@@ -74,6 +85,7 @@ export interface SessionResumedPlayerPayload {
   players: PublicPlayer[];
   self: PublicPlayer;
   ownRole: OwnRoleReveal | null;
+  nominations: Nomination[];
 }
 
 export type SessionResumedPayload = SessionResumedHostPayload | SessionResumedPlayerPayload;
@@ -108,6 +120,16 @@ export interface PlayerSetAlignmentPayload {
 export interface PlayerSetRolePayload {
   playerId: string;
   roleId: string | null;
+}
+
+export interface PlayerSetGhostVotePayload {
+  playerId: string;
+  used: boolean;
+}
+
+export interface PlayerSetButlerMasterPayload {
+  playerId: string;
+  masterId: string | null;
 }
 
 export interface PlayerConvertToRealPayload {
@@ -190,6 +212,28 @@ export interface NightOrderItemUpdatedPayload {
   checked: boolean;
 }
 
+export interface NominationOpenPayload {
+  nominatorId: string | null;
+  nomineeId: string;
+}
+
+/** Every action on an open vote names it, so a late tap can't land on the next one. */
+export interface NominationRefPayload {
+  nominationId: string;
+}
+
+export interface VoteSetPayload {
+  nominationId: string;
+  raised: boolean;
+  /** Host only: whose hand to move. Players always move their own. */
+  playerId?: string;
+}
+
+/** Every nomination so far this game, oldest first. Public: sent to all players. */
+export interface VotingUpdatePayload {
+  nominations: Nomination[];
+}
+
 export interface ErrorPayload {
   message: string;
   code?: string;
@@ -207,6 +251,8 @@ export interface ClientToServerEvents {
   'player:setAlive': (payload: PlayerSetAlivePayload) => void;
   'player:setAlignment': (payload: PlayerSetAlignmentPayload) => void;
   'player:setRole': (payload: PlayerSetRolePayload) => void;
+  'player:setGhostVote': (payload: PlayerSetGhostVotePayload) => void;
+  'player:setButlerMaster': (payload: PlayerSetButlerMasterPayload) => void;
   'player:convertToReal': (payload: PlayerConvertToRealPayload) => void;
   'seats:reorder': (payload: SeatsReorderPayload) => void;
   'roles:assign': (payload: RolesAssignPayload) => void;
@@ -214,13 +260,18 @@ export interface ClientToServerEvents {
   'phase:change': (payload: PhaseChangePayload) => void;
   'nightOrder:get': (payload: NightOrderGetPayload) => void;
   'nightOrder:check': (payload: NightOrderCheckPayload) => void;
+  'nomination:open': (payload: NominationOpenPayload) => void;
+  'nomination:close': (payload: NominationRefPayload) => void;
+  'nomination:cancel': (payload: NominationRefPayload) => void;
+  'vote:set': (payload: VoteSetPayload) => void;
 }
 
 export interface ServerToClientEvents {
   'session:resumed': (payload: SessionResumedPayload) => void;
   'session:invalid': (payload: SessionInvalidPayload) => void;
   'player:conversionReady': (payload: PlayerConversionReadyPayload) => void;
-  'player:roleAssigned': (payload: OwnRoleReveal) => void;
+  /** Null when the host has cleared the player's role. */
+  'player:roleAssigned': (payload: OwnRoleReveal | null) => void;
   'grimoire:update': (payload: GrimoireUpdatePayload) => void;
   'board:update': (payload: BoardUpdatePayload) => void;
   'seating:warning': (payload: SeatingWarningPayload) => void;
@@ -228,5 +279,6 @@ export interface ServerToClientEvents {
   'phase:changed': (payload: PhaseChangedPayload) => void;
   'nightOrder:list': (payload: NightOrderListPayload) => void;
   'nightOrder:itemUpdated': (payload: NightOrderItemUpdatedPayload) => void;
+  'voting:update': (payload: VotingUpdatePayload) => void;
   error: (payload: ErrorPayload) => void;
 }

@@ -6,12 +6,12 @@ import type { TypedServer } from '../../socket/types';
 import { hostRoom } from '../../socket/rooms';
 import { getBaseComposition } from './playerCountTable';
 import { validateComposition, validateDrawCount } from './validation';
-import { registerPending } from './pendingChoices';
+import { cancelPending, registerPending } from './pendingChoices';
 import { applyChosenCountDelta, applyFixedCountDelta, checkPrecondition } from './effects';
 import { clamp, drawRandom, groupByTeam, shuffle } from './utils';
-import { pickBelievedRoleForDrunk } from './drunk';
-import { toHostPlayer } from '../publicBoard';
-import { buildOwnRoleReveal } from '../ownRole';
+import { pickBelievedRole } from './believedRole';
+import { withGameLock } from '../../state/gameLock';
+import { broadcastGrimoire, sendOwnRole } from '../../socket/broadcast';
 
 export { RoleAssignmentError } from './validation';
 
@@ -32,6 +32,9 @@ type CountDeltaEffect = Extract<SetupEffect, { type: 'countDelta' }>;
  */
 export async function assignRoles(state: RuntimeState, io: TypedServer): Promise<void> {
   const gameId = state.game.id;
+  // A second deal replaces one still waiting on a setup choice.
+  cancelPending(gameId);
+  io.to(hostRoom(gameId)).emit(SOCKET_EVENTS.ROLES_SETUP_CHOICE_REQUIRED, { pending: [] });
   const players = sortBySeat([...state.players.values()]);
   const playerCount = players.length;
 
@@ -88,11 +91,13 @@ export async function assignRoles(state: RuntimeState, io: TypedServer): Promise
         offsetTeam: effect.params.offsetTeam,
       };
     });
+    const answersPromise = Promise.all(pending.map((choice) => registerPending(gameId, choice)));
     io.to(hostRoom(gameId)).emit(SOCKET_EVENTS.ROLES_SETUP_CHOICE_REQUIRED, { pending });
 
     // Pipeline pauses here - awaits one answer per pending role via the
     // pendingChoices resolver map, resumed by roles:setupChoiceAnswer.
-    const answers = await Promise.all(choosable.map((role) => registerPending(gameId, role.id)));
+    const answers = await answersPromise;
+    if (answers.includes(null)) return; // superseded by a newer deal
 
     choosable.forEach((role, idx) => {
       const effect = role.setupEffect as CountDeltaEffect;
@@ -139,7 +144,13 @@ export async function assignRoles(state: RuntimeState, io: TypedServer): Promise
   if (finalErrors.length) return emitError(io, gameId, finalErrors.join(' '));
 
   // --- Finalize ---
-  await finalizeAssignment(state, players, allDrawn, io);
+  await withGameLock(gameId, async () => {
+    const seated = new Set(state.players.values());
+    if (seated.size !== players.length || players.some((p) => !seated.has(p))) {
+      return emitError(io, gameId, 'The player list changed while roles were being dealt. Please assign roles again.');
+    }
+    await finalizeAssignment(state, players, allDrawn, io);
+  });
 }
 
 async function finalizeAssignment(
@@ -148,16 +159,14 @@ async function finalizeAssignment(
   drawnRoles: Role[],
   io: TypedServer,
 ): Promise<void> {
-  const gameId = state.game.id;
   const shuffledRoles = shuffle(drawnRoles);
   const inPlayRoleIds = new Set(drawnRoles.map((r) => r.id));
 
   const assignments = players.map((player, i) => {
     const role = shuffledRoles[i]!;
     const alignment: Alignment = role.team === 'minion' || role.team === 'demon' ? 'evil' : 'good';
-    // The Drunk believes they're a Townsfolk not in play this game - picked
-    // once here rather than left null, so the player is never shown "Drunk".
-    const believedRoleId = role.name === 'Drunk' ? (pickBelievedRoleForDrunk(state, inPlayRoleIds)?.id ?? null) : null;
+    // Picked once here rather than left null, so a Drunk is never shown "Drunk".
+    const believedRoleId = pickBelievedRole(state, role, inPlayRoleIds)?.id ?? null;
     return { player, role, alignment, believedRoleId };
   });
 
@@ -165,28 +174,17 @@ async function finalizeAssignment(
     assignments.map(({ player, role, alignment, believedRoleId }) =>
       prisma.player.update({
         where: { id: player.id },
-        data: { roleId: role.id, alignment, believedRoleId },
+        data: { roleId: role.id, alignment, believedRoleId, butlerMasterId: null },
       }),
     ),
   );
 
   for (const { player, role, alignment, believedRoleId } of assignments) {
-    state.players.set(player.id, { ...player, roleId: role.id, alignment, believedRoleId });
+    Object.assign(player, { roleId: role.id, alignment, believedRoleId, butlerMasterId: null });
   }
 
-  io.to(hostRoom(gameId)).emit(SOCKET_EVENTS.GRIMOIRE_UPDATE, {
-    players: [...state.players.values()].map(toHostPlayer),
-  });
-
-  for (const { player } of assignments) {
-    if (player.socketId) {
-      // Read back through state.players (not the loop's stale `player`) so
-      // this picks up the believedRoleId just written above.
-      const updated = state.players.get(player.id)!;
-      const reveal = buildOwnRoleReveal(state, updated);
-      if (reveal) io.to(player.socketId).emit(SOCKET_EVENTS.PLAYER_ROLE_ASSIGNED, reveal);
-    }
-  }
+  broadcastGrimoire(io, state);
+  for (const { player } of assignments) sendOwnRole(io, state, player);
 }
 
 function emitError(io: TypedServer, gameId: string, message: string): void {

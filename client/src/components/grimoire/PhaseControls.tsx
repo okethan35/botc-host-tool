@@ -26,14 +26,14 @@ function nextLabel(phase: GamePhase, nightNumber: number): string {
  */
 export function PhaseControls({ phase, nightNumber, onChange }: PhaseControlsProps) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <Button onClick={() => onChange(nextPhase(phase))}>{nextLabel(phase, nightNumber)}</Button>
       {phase !== 'lobby' ? (
         <Button
           variant="ghost"
           className="text-xs"
           onClick={() => {
-            if (window.confirm('Reset this game back to the lobby? This does not remove players or roles.')) {
+            if (window.confirm('Reset this game back to the lobby? This keeps players and roles, but restarts the night count and clears all votes.')) {
               onChange('lobby');
             }
           }}

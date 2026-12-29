@@ -1,4 +1,4 @@
-import type { Alignment, GamePhase, Role } from 'shared';
+import type { Alignment, GamePhase, Nomination, Role } from 'shared';
 
 /** Server-internal full game record - includes hostToken, never sent to clients directly. */
 export interface RuntimeGame {
@@ -25,6 +25,8 @@ export interface RuntimePlayer {
   believedRoleId: string | null;
   alignment: Alignment | null;
   alive: boolean;
+  ghostVoteUsed: boolean;
+  butlerMasterId: string | null;
   hostNotes: string;
   isHost: boolean;
 }
@@ -37,4 +39,6 @@ export interface RuntimeState {
   roles: Role[];
   /** Night-order checkbox progress, key `${nightNumber}:${roleId}`. */
   nightOrderProgress: Map<string, boolean>;
+  /** Every nomination this game, oldest first; at most one is open. */
+  nominations: Nomination[];
 }

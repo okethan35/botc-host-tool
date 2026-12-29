@@ -13,6 +13,7 @@
     "build": "npm run build -w shared --if-present && npm run build -w server && npm run build -w client",
     "lint": "eslint .",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "test": "npm run test -w server",
     "prisma:migrate": "npm run prisma:migrate -w server",
     "prisma:seed": "npm run prisma:seed -w server",
     "prisma:studio": "npm run prisma:studio -w server"

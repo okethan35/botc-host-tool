@@ -14,3 +14,5 @@ export const SECTS_AND_VIOLETS_SCRIPT_ID = 'sects-and-violets';
 export const SCRIPT_CODE_LENGTH = 6;
 
 export const SESSION_TOKEN_LENGTH = 24;
+
+export const MAX_DISPLAY_NAME_LENGTH = 40;

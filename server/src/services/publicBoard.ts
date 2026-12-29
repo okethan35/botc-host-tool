@@ -13,6 +13,8 @@ export function toHostPlayer(player: RuntimePlayer): Player {
     believedRoleId: player.believedRoleId,
     alignment: player.alignment,
     alive: player.alive,
+    ghostVoteUsed: player.ghostVoteUsed,
+    butlerMasterId: player.butlerMasterId,
     hostNotes: player.hostNotes,
     isHost: player.isHost,
   };
@@ -34,6 +36,7 @@ export function toPublicPlayer(player: RuntimePlayer): PublicPlayer {
     hasDevice: player.hasDevice,
     seatPosition: player.seatPosition,
     alive: player.alive,
+    ghostVoteUsed: player.ghostVoteUsed,
     isHost: player.isHost,
   };
 }
